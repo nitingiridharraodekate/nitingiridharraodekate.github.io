@@ -1,0 +1,1852 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>IEWNS — ICU Early Warning System · Case Study · Nitin Dekate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,500;0,600;0,700;0,800;1,700&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* ===== MyWork tokens ===== */
+  :root, [data-theme="light"] {
+    --paper: #f4f1ea; --paper-raised: #ebe7dd; --paper-sunken: #e2dccf;
+    --paper-inverse: #100f0c;
+    --ink: #100f0c; --ink-soft: #2a2823; --ink-mute: #6b6759; --ink-faint: #a39d8c;
+    --ink-inverse: #f4f1ea;
+    --line: rgba(16,15,12,0.10); --line-soft: rgba(16,15,12,0.08); --line-strong: rgba(16,15,12,0.22);
+    --ember: #e0542c; --positive: #4b7a3a;
+    /* clinical severity tokens — used scarcely, only inside Deliver token swatches */
+    --sev-amber: #d4a445;
+    --sev-orange: #e07a3a;
+    --sev-red: #b91c1c;
+  }
+  [data-theme="dark"] {
+    --paper: #100f0c; --paper-raised: #1a1814; --paper-sunken: #0a0908;
+    --paper-inverse: #f4f1ea;
+    --ink: #f4f1ea; --ink-soft: #d6d1c4; --ink-mute: #8c8676; --ink-faint: #5a554a;
+    --ink-inverse: #100f0c;
+    --line: rgba(244,241,234,0.10); --line-soft: rgba(244,241,234,0.08); --line-strong: rgba(244,241,234,0.22);
+    --ember: #ff6a43; --positive: #6fae57;
+    --sev-amber: #d9a957; --sev-orange: #e88950; --sev-red: #d65151;
+  }
+  :root {
+    --font-display: 'Archivo', system-ui, sans-serif;
+    --font-sans: 'Hanken Grotesk', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --radius-md: 10px; --radius-media: 16px;
+    --dur-fast: 160ms; --dur-base: 260ms;
+    --ease-out: cubic-bezier(.22,1,.36,1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--paper); color: var(--ink);
+    line-height: 1.55; font-size: 17px;
+    -webkit-font-smoothing: antialiased;
+    transition: background var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out);
+  }
+  a { color: inherit; text-decoration: none; }
+  ::selection { background: var(--ember); color: var(--paper); }
+
+  /* Scroll progress */
+  .scroll-bar {
+    position: fixed; top: 0; left: 0; height: 2px;
+    width: 0%; background: var(--ember);
+    z-index: 1000; transition: width 60ms linear;
+  }
+
+  /* Wrap */
+  .t-wrap { max-width: 1180px; margin: 0 auto; padding: 0 32px; }
+
+  /* Nav */
+  .t-nav {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; align-items: center; height: 66px;
+    border-bottom: 1px solid var(--line-soft);
+    background: color-mix(in srgb, var(--paper) 82%, transparent);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  }
+  .t-nav .t-wrap { display: flex; align-items: center; gap: 16px; width: 100%; }
+  .t-logo { display: flex; align-items: center; gap: 9px; color: var(--ink); }
+  .t-logo svg { width: 20px; height: 20px; }
+  .t-logo svg line { stroke: var(--ember); stroke-width: 2.4; stroke-linecap: round; }
+  .t-logo b { font-family: var(--font-display); font-weight: 700; font-size: 23px; letter-spacing: -.02em; }
+  .t-grow { flex: 1; }
+  .t-navlink {
+    font-family: var(--font-mono); font-size: 12px; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--ink-mute);
+    padding: 8px 14px; border-radius: 999px;
+    transition: color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+  }
+  .t-navlink:hover { color: var(--ink); }
+  .t-navlink.active { color: var(--ink); background: var(--paper-raised); }
+  .theme-toggle {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px; border: 1px solid var(--line-strong); border-radius: 999px;
+  }
+  .theme-toggle button {
+    width: 28px; height: 28px; border-radius: 999px;
+    border: none; background: transparent; color: var(--ink-mute);
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  }
+  .theme-toggle button.on { background: var(--ink); color: var(--paper); }
+  .theme-toggle svg { width: 14px; height: 14px; }
+
+  /* Breadcrumb */
+  .breadcrumb {
+    padding: 28px 0 0;
+    font-family: var(--font-mono); font-size: 11px;
+    letter-spacing: .16em; text-transform: uppercase;
+    color: var(--ink-mute);
+  }
+  .breadcrumb a:hover { color: var(--ember); }
+  .breadcrumb .sep { margin: 0 10px; color: var(--ink-faint); }
+  .breadcrumb .current { color: var(--ink); }
+
+  /* Hero */
+  .case-hero {
+    padding: 48px 0 64px;
+    display: grid; grid-template-columns: 1fr 320px; gap: 64px;
+    border-bottom: 2px solid var(--ink); margin-bottom: 64px;
+  }
+  @media (max-width: 900px) {
+    .case-hero { grid-template-columns: 1fr; gap: 32px; }
+  }
+  .case-eyebrow {
+    font-family: var(--font-mono); font-size: 12px; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--ember);
+    display: flex; align-items: center; gap: 12px; margin-bottom: 22px;
+  }
+  .case-eyebrow::before {
+    content: ""; width: 44px; height: 1px; background: var(--ember);
+  }
+  .case-hero h1 {
+    font-family: var(--font-display); font-weight: 700;
+    font-size: clamp(40px, 6.4vw, 72px);
+    line-height: 1; letter-spacing: -.024em;
+    max-width: 18ch;
+  }
+  .case-hero h1 em { font-style: normal; color: var(--ember); }
+  .case-hero .lede {
+    margin-top: 28px; font-size: 19px; line-height: 1.6;
+    color: var(--ink-soft); max-width: 56ch;
+  }
+  .case-meta {
+    border: 1px solid var(--line);
+    background: var(--paper-raised);
+    padding: 24px 28px;
+    align-self: start;
+  }
+  .case-meta-item { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .case-meta-item:first-child { padding-top: 0; }
+  .case-meta-item:last-child { padding-bottom: 0; border-bottom: none; }
+  .case-meta-label {
+    font-family: var(--font-mono); font-size: 10px;
+    letter-spacing: .18em; text-transform: uppercase;
+    color: var(--ink-mute); margin-bottom: 6px;
+  }
+  .case-meta-val { font-size: 14px; color: var(--ink); font-weight: 500; }
+
+  /* Process strip */
+  .process-strip {
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    padding: 40px;
+    margin-bottom: 96px;
+  }
+  .process-label {
+    font-family: var(--font-mono); font-size: 11px;
+    letter-spacing: .18em; text-transform: uppercase;
+    color: var(--ink-mute); text-align: center; margin-bottom: 32px;
+  }
+  .process-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px;
+    position: relative;
+  }
+  @media (max-width: 800px) {
+    .process-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .phase-card { text-align: center; padding: 0 8px; }
+  .phase-dot {
+    width: 52px; height: 52px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 14px;
+    font-family: var(--font-mono); font-size: 12px; font-weight: 600;
+    color: var(--ember);
+    background: color-mix(in srgb, var(--ember) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ember) 30%, transparent);
+  }
+  .phase-card-title {
+    font-family: var(--font-display); font-weight: 600;
+    font-size: 18px; color: var(--ink); margin-bottom: 6px;
+  }
+  .phase-card-desc { font-size: 13px; color: var(--ink-mute); line-height: 1.55; }
+  .phase-count {
+    font-family: var(--font-mono); font-size: 10px;
+    color: var(--ink-faint); margin-top: 10px;
+    letter-spacing: .12em; text-transform: uppercase;
+  }
+
+  /* Phase section */
+  .phase-section { margin-bottom: 96px; }
+  .phase-header { margin-bottom: 56px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+  .phase-eyebrow {
+    display: flex; align-items: center; gap: 12px;
+    font-family: var(--font-mono); font-size: 12px;
+    letter-spacing: .18em; text-transform: uppercase;
+    color: var(--ember); margin-bottom: 16px;
+  }
+  .phase-eyebrow::before {
+    content: ""; width: 28px; height: 1px; background: var(--ember);
+  }
+  .phase-header h2 {
+    font-family: var(--font-display); font-weight: 700;
+    font-size: clamp(30px, 4.2vw, 48px);
+    line-height: 1.05; letter-spacing: -.022em; margin-bottom: 12px;
+    max-width: 22ch;
+  }
+  .phase-header h2 em { font-style: normal; color: var(--ember); }
+  .phase-header > p { font-size: 16px; color: var(--ink-mute); max-width: 64ch; line-height: 1.7; }
+
+  /* Section title */
+  .sec-title {
+    font-family: var(--font-display); font-weight: 600;
+    font-size: 22px; color: var(--ink);
+    margin-bottom: 8px; letter-spacing: -.012em;
+  }
+  .sec-sub { font-size: 14.5px; color: var(--ink-mute); line-height: 1.7; margin-bottom: 28px; max-width: 70ch; }
+  .section-gap { margin-top: 64px; }
+
+  /* Persona */
+  .persona-block {
+    border: 1px solid var(--line);
+    background: var(--paper-raised);
+    overflow: hidden;
+  }
+  .persona-top {
+    background: var(--ink); color: var(--paper);
+    padding: 28px 32px;
+    display: grid; grid-template-columns: 72px 1fr auto; gap: 24px; align-items: center;
+  }
+  @media (max-width: 700px) {
+    .persona-top { grid-template-columns: 56px 1fr; }
+    .persona-score-box { display: none; }
+  }
+  .persona-avatar {
+    width: 72px; height: 72px; border-radius: 50%;
+    overflow: hidden;
+    border: 2px solid var(--ember);
+    background: var(--paper-raised);
+    flex-shrink: 0;
+  }
+  .persona-avatar img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    object-position: 50% 18%;
+    display: block;
+  }
+  .persona-name { font-family: var(--font-display); font-weight: 600; font-size: 22px; margin-bottom: 4px; }
+  .persona-role { font-size: 12px; color: color-mix(in srgb, var(--paper) 60%, transparent); letter-spacing: .04em; }
+  .persona-quals { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .qual-tag {
+    font-family: var(--font-mono); font-size: 10px;
+    padding: 3px 8px;
+    background: color-mix(in srgb, var(--ember) 25%, transparent);
+    color: color-mix(in srgb, var(--ember) 90%, var(--paper));
+    letter-spacing: .08em;
+  }
+  .persona-score-lbl { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--paper) 40%, transparent); margin-bottom: 4px; text-align: right; }
+  .persona-score-num { font-family: var(--font-display); font-size: 44px; font-weight: 600; line-height: 1; color: var(--ember); text-align: right; }
+  .persona-score-note { font-size: 10px; color: color-mix(in srgb, var(--paper) 35%, transparent); text-align: right; margin-top: 4px; letter-spacing: .08em; text-transform: uppercase; }
+
+  .persona-stats-row {
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    border-bottom: 1px solid var(--line);
+    background: var(--paper);
+  }
+  @media (max-width: 700px) { .persona-stats-row { grid-template-columns: repeat(3, 1fr); } }
+  .pstat { padding: 18px; text-align: center; border-right: 1px solid var(--line); }
+  .pstat:last-child { border-right: none; }
+  .pstat-val { font-family: var(--font-display); font-weight: 600; font-size: 24px; color: var(--ink); line-height: 1; margin-bottom: 4px; }
+  .pstat-lbl { font-family: var(--font-mono); font-size: 10px; color: var(--ink-mute); letter-spacing: .1em; text-transform: uppercase; }
+
+  .persona-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 0;
+    background: var(--paper);
+  }
+  @media (max-width: 900px) { .persona-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 600px) { .persona-grid { grid-template-columns: 1fr; } }
+  .persona-cell { padding: 22px 26px; border-right: 1px solid var(--line); border-top: 1px solid var(--line); }
+  .persona-cell:last-child { border-right: none; }
+  .persona-cell h4 {
+    font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+    letter-spacing: .16em; text-transform: uppercase;
+    color: var(--ember); margin-bottom: 12px; padding-bottom: 8px;
+    border-bottom: 1px solid color-mix(in srgb, var(--ember) 20%, transparent);
+  }
+  .persona-cell p { font-size: 13.5px; color: var(--ink-soft); line-height: 1.7; }
+  .persona-cell ul { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+  .persona-cell li {
+    font-size: 13.5px; color: var(--ink-soft); line-height: 1.55;
+    padding-left: 14px; position: relative;
+  }
+  .persona-cell li::before {
+    content: ""; position: absolute; left: 0; top: 9px;
+    width: 5px; height: 1px; background: var(--ember);
+  }
+
+  /* Pull quote divider */
+  .pull-quote {
+    margin: 64px 0;
+    padding: 32px 40px;
+    border-left: 3px solid var(--ember);
+    background: color-mix(in srgb, var(--ember) 5%, var(--paper-raised));
+    display: grid; grid-template-columns: 32px 1fr; gap: 20px;
+  }
+  .pull-quote::before {
+    content: "*"; font-family: var(--font-display); font-size: 36px;
+    font-weight: 700; color: var(--ember); line-height: 0.7;
+  }
+  .pull-quote p {
+    font-family: var(--font-display); font-weight: 500;
+    font-size: clamp(18px, 2.2vw, 24px); line-height: 1.4;
+    letter-spacing: -.012em; color: var(--ink);
+    max-width: 56ch;
+  }
+  .pull-quote p em { font-style: normal; color: var(--ember); font-weight: 600; }
+  .pull-quote cite {
+    display: block; margin-top: 12px;
+    font-family: var(--font-mono); font-size: 11px;
+    letter-spacing: .16em; text-transform: uppercase;
+    color: var(--ink-mute); font-style: normal;
+  }
+
+  /* POV restructured */
+  .pov-clauses { display: flex; flex-direction: column; gap: 22px; position: relative; z-index: 1; }
+  .pov-clause { display: grid; grid-template-columns: 86px 1fr; gap: 18px; align-items: start; }
+  .pov-clause-lbl {
+    font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding-top: 4px;
+  }
+  .pov-clause-text {
+    font-family: var(--font-display); font-weight: 500;
+    font-size: clamp(17px, 1.7vw, 21px); line-height: 1.5;
+    letter-spacing: -.008em;
+  }
+  @media (max-width: 640px) {
+    .pov-clause { grid-template-columns: 1fr; gap: 6px; }
+  }
+
+  /* Concept spec list */
+  .concept-spec {
+    display: flex; flex-direction: column; gap: 8px;
+    margin-top: 16px; padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .concept-spec-row {
+    display: grid; grid-template-columns: 92px 1fr; gap: 12px;
+    align-items: baseline;
+  }
+  .concept-spec-lbl {
+    font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+    letter-spacing: .14em; text-transform: uppercase;
+    color: var(--ember);
+  }
+  .concept-spec-val { font-size: 12.5px; color: var(--ink-soft); line-height: 1.55; }
+
+  /* Trust ramp timeline */
+  .trust-ramp {
+    margin-top: 18px; padding-top: 16px;
+    border-top: 1px solid var(--line);
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+  }
+  @media (max-width: 700px) { .trust-ramp { grid-template-columns: 1fr; } }
+  .trust-ramp-step { display: flex; flex-direction: column; gap: 6px; }
+  .trust-ramp-when {
+    font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+    letter-spacing: .14em; text-transform: uppercase;
+    color: var(--ember);
+  }
+  .trust-ramp-what { font-size: 13px; color: var(--ink-soft); line-height: 1.5; }
+
+  /* Reflection bullets */
+  .reflection-card ul {
+    list-style: none; display: flex; flex-direction: column; gap: 8px;
+  }
+  .reflection-card li {
+    font-size: 13px; color: var(--ink-soft); line-height: 1.65;
+    padding-left: 16px; position: relative;
+  }
+  .reflection-card li::before {
+    content: "→"; position: absolute; left: 0; top: 0;
+    color: var(--ember); font-weight: 700;
+  }
+  .ptags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+  .ptag {
+    font-family: var(--font-mono); font-size: 10px;
+    padding: 3px 8px; letter-spacing: .06em;
+    background: var(--paper-raised); color: var(--ink-mute);
+    border: 1px solid var(--line);
+  }
+  .ptag.ember { color: var(--ember); border-color: color-mix(in srgb, var(--ember) 30%, transparent); background: color-mix(in srgb, var(--ember) 8%, transparent); }
+
+  .designer-note {
+    margin-top: 24px;
+    padding: 18px 22px;
+    background: color-mix(in srgb, var(--ember) 6%, var(--paper));
+    border-left: 3px solid var(--ember);
+    display: grid; grid-template-columns: 140px 1fr; gap: 18px;
+  }
+  @media (max-width: 600px) { .designer-note { grid-template-columns: 1fr; } }
+  .dn-label {
+    font-family: var(--font-mono); font-size: 10px;
+    letter-spacing: .16em; text-transform: uppercase;
+    color: var(--ember); padding-top: 2px;
+  }
+  .designer-note p { font-size: 14px; color: var(--ink-soft); line-height: 1.7; }
+  .designer-note strong { color: var(--ink); }
+
+  /* Insights */
+  .insights-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  @media (max-width: 900px) { .insights-grid { grid-template-columns: 1fr; } }
+  .insight-card {
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    padding: 26px;
+    position: relative; overflow: hidden;
+  }
+  .insight-card::after {
+    content: attr(data-num);
+    position: absolute; right: -8px; bottom: -16px;
+    font-family: var(--font-display); font-size: 90px; font-weight: 700;
+    color: color-mix(in srgb, var(--ember) 8%, transparent);
+    line-height: 1;
+  }
+  .insight-tag {
+    font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+    letter-spacing: .16em; text-transform: uppercase;
+    color: var(--ember); margin-bottom: 12px;
+  }
+  .insight-stat {
+    font-family: var(--font-display); font-size: 32px; font-weight: 600;
+    color: var(--ink); line-height: 1.1; margin-bottom: 10px;
+  }
+  .insight-text { font-size: 13.5px; color: var(--ink-soft); line-height: 1.7; }
+
+  /* Ecosystem */
+  .ecosystem-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+  @media (max-width: 1000px) { .ecosystem-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 600px) { .ecosystem-grid { grid-template-columns: 1fr; } }
+  .eco-card {
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    padding: 18px; text-align: center;
+  }
+  .eco-tier { font-family: var(--font-mono); font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--ember); margin-bottom: 8px; }
+  .eco-role { font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+  .eco-need { font-size: 12px; color: var(--ink-mute); line-height: 1.55; }
+
+  /* POV */
+  .pov-block {
+    background: var(--ink); color: var(--paper);
+    padding: 40px;
+    position: relative; overflow: hidden;
+  }
+  .pov-block::before {
+    content: '"'; position: absolute; left: 16px; top: -18px;
+    font-family: var(--font-display); font-size: 140px; font-weight: 700;
+    color: color-mix(in srgb, var(--ember) 22%, transparent);
+    line-height: 1;
+  }
+  .pov-meta { font-family: var(--font-mono); font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--ember); margin-bottom: 24px; }
+  .pov-text {
+    font-family: var(--font-display); font-weight: 500;
+    font-size: clamp(18px, 1.8vw, 22px); line-height: 1.55;
+    color: var(--paper); position: relative; z-index: 1;
+  }
+  .pov-user { color: var(--ember); font-weight: 700; }
+  .pov-need { color: var(--paper); }
+  .pov-insight { color: color-mix(in srgb, var(--paper) 60%, transparent); }
+  .pov-parts {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    margin-top: 32px;
+    border-top: 1px solid color-mix(in srgb, var(--paper) 12%, transparent);
+  }
+  @media (max-width: 800px) { .pov-parts { grid-template-columns: 1fr; } }
+  .pov-part { padding: 22px; border-right: 1px solid color-mix(in srgb, var(--paper) 10%, transparent); }
+  .pov-part:last-child { border-right: none; }
+  .pov-part-lbl { font-family: var(--font-mono); font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--ember); margin-bottom: 10px; }
+  .pov-part p { font-size: 13px; color: color-mix(in srgb, var(--paper) 65%, transparent); line-height: 1.7; }
+  .ruled-out {
+    background: color-mix(in srgb, var(--paper) 6%, transparent);
+    border: 1px solid color-mix(in srgb, var(--paper) 10%, transparent);
+    padding: 22px; margin-top: 24px;
+  }
+  .ruled-out-title { font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: color-mix(in srgb, var(--paper) 50%, transparent); margin-bottom: 12px; }
+  .ruled-out ul { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  @media (max-width: 700px) { .ruled-out ul { grid-template-columns: 1fr; } }
+  .ruled-out li { font-size: 13px; color: color-mix(in srgb, var(--paper) 55%, transparent); padding-left: 18px; position: relative; line-height: 1.6; }
+  .ruled-out li::before { content: '×'; position: absolute; left: 0; color: var(--ember); font-weight: 700; }
+
+  /* HMW */
+  .hmw-grid { display: grid; gap: 14px; }
+  .hmw-card {
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--ember);
+    padding: 20px 24px;
+    display: grid; grid-template-columns: 90px 1fr 100px; gap: 16px; align-items: start;
+  }
+  @media (max-width: 700px) { .hmw-card { grid-template-columns: 1fr; } }
+  .hmw-id { font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--ember); letter-spacing: .08em; padding-top: 2px; }
+  .hmw-q { font-size: 14.5px; color: var(--ink-soft); line-height: 1.65; }
+  .hmw-q strong { color: var(--ink); font-weight: 600; }
+  .hmw-p {
+    font-family: var(--font-mono); font-size: 9.5px; font-weight: 700;
+    letter-spacing: .1em; text-transform: uppercase;
+    padding: 4px 9px;
+    background: color-mix(in srgb, var(--ember) 15%, transparent);
+    color: var(--ember);
+    align-self: start; white-space: nowrap;
+  }
+  .hmw-src { font-size: 11.5px; color: var(--ink-faint); margin-top: 8px; font-style: italic; }
+
+  /* Principles */
+  .principles-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+  @media (max-width: 800px) { .principles-grid { grid-template-columns: 1fr; } }
+  .principle {
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    padding: 28px;
+    position: relative;
+  }
+  .principle-num { font-family: var(--font-mono); font-size: 11px; color: var(--ink-faint); letter-spacing: .1em; margin-bottom: 8px; }
+  .principle-tag { font-family: var(--font-mono); font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--ember); margin-bottom: 6px; }
+  .principle-name { font-family: var(--font-display); font-size: 19px; font-weight: 600; color: var(--ink); margin-bottom: 12px; line-height: 1.3; letter-spacing: -.012em; }
+  .principle-desc { font-size: 13.5px; color: var(--ink-soft); line-height: 1.7; }
+  .principle-desc em { color: var(--ember); font-style: normal; font-weight: 600; }
+  .principle.full-w { grid-column: 1 / -1; border-left: 3px solid var(--ember); }
+
+  /* Concepts */
+  .concepts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+  @media (max-width: 800px) { .concepts-grid { grid-template-columns: 1fr; } }
+  .concept-card {
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    padding: 28px;
+    position: relative;
+  }
+  .concept-card::before {
+    content: 'MVP';
+    position: absolute; right: 18px; top: 18px;
+    font-family: var(--font-mono); font-size: 9px; font-weight: 700;
+    letter-spacing: .2em;
+    padding: 3px 8px;
+    background: var(--ember); color: var(--paper);
+  }
+  .concept-num { font-family: var(--font-mono); font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--ink-mute); margin-bottom: 8px; }
+  .concept-name { font-family: var(--font-display); font-size: 19px; font-weight: 600; color: var(--ink); margin-bottom: 12px; letter-spacing: -.012em; }
+  .concept-bet { font-size: 13.5px; color: var(--ink-soft); line-height: 1.7; margin-bottom: 14px; }
+  .concept-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cmeta {
+    font-family: var(--font-mono); font-size: 10px;
+    padding: 3px 8px;
+    background: var(--paper); color: var(--ink-mute);
+    border: 1px solid var(--line);
+    letter-spacing: .04em;
+  }
+
+  /* IA */
+  .ia-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 900px) { .ia-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 600px) { .ia-grid { grid-template-columns: 1fr; } }
+  .ia-layer-card {
+    background: var(--paper-raised); border: 1px solid var(--line); padding: 22px;
+  }
+  .ia-layer-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .ia-layer-icon { font-size: 20px; }
+  .ia-layer-title { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .ia-layer-role { font-family: var(--font-mono); font-size: 10px; color: var(--ink-mute); letter-spacing: .04em; margin-top: 2px; }
+  .ia-items { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .ia-item {
+    font-size: 12.5px; color: var(--ink-soft); line-height: 1.5;
+    padding: 7px 10px; background: var(--paper);
+    border-left: 2px solid var(--line);
+  }
+  .ia-item.mvp { border-left-color: var(--ember); }
+  .mvp-badge, .future-badge {
+    font-family: var(--font-mono); font-size: 8.5px; font-weight: 700;
+    letter-spacing: .1em; padding: 2px 5px; margin-left: 6px;
+  }
+  .mvp-badge { background: color-mix(in srgb, var(--ember) 15%, transparent); color: var(--ember); }
+  .future-badge { background: color-mix(in srgb, var(--ink-mute) 18%, transparent); color: var(--ink-mute); }
+
+  /* ===== Flows — Meridian-style timeline ===== */
+  /* semantic actor colors (scarce + meaningful) */
+  :root {
+    --flow-sys: var(--ink-mute);
+    --flow-sys-soft: color-mix(in srgb, var(--ink-mute) 8%, var(--paper));
+    --flow-doc: var(--ember);
+    --flow-doc-soft: color-mix(in srgb, var(--ember) 8%, var(--paper));
+    --flow-crit: #b91c1c;
+    --flow-crit-soft: #fef0f0;
+    --flow-pre: #c97b1a;
+    --flow-pre-soft: #fbf3e7;
+    --flow-ok: #4b7a3a;
+  }
+  [data-theme="dark"] {
+    --flow-sys: var(--ink-mute);
+    --flow-sys-soft: color-mix(in srgb, var(--ink-mute) 14%, var(--paper));
+    --flow-doc: var(--ember);
+    --flow-doc-soft: color-mix(in srgb, var(--ember) 14%, var(--paper));
+    --flow-crit: #d65151;
+    --flow-crit-soft: color-mix(in srgb, #d65151 14%, var(--paper));
+    --flow-pre: #d9a957;
+    --flow-pre-soft: color-mix(in srgb, #d9a957 14%, var(--paper));
+    --flow-ok: #6fae57;
+  }
+
+  .flows-legend {
+    display: flex; flex-wrap: wrap; gap: 20px;
+    margin: -10px 0 28px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--line);
+  }
+  .flows-legend-item {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12.5px; color: var(--ink-mute);
+  }
+  .flows-legend-dot { width: 12px; height: 12px; border-radius: 3px; flex: 0 0 auto; }
+  .flows-legend-key {
+    font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+    letter-spacing: .12em; text-transform: uppercase;
+  }
+
+  .flows-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;
+    align-items: start;
+  }
+  @media (max-width: 1100px) { .flows-grid { grid-template-columns: 1fr; max-width: 640px; } }
+
+  .flow-card {
+    border-radius: 14px; overflow: hidden;
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 22px rgba(0,0,0,.04);
+    display: flex; flex-direction: column;
+  }
+  .flow-head {
+    position: relative;
+    padding: 24px 24px 26px;
+    background: linear-gradient(140deg, var(--ink) 0%, color-mix(in srgb, var(--ink) 92%, #000) 78%);
+    color: var(--paper);
+    overflow: hidden;
+  }
+  .flow-head::after {
+    content: ''; position: absolute;
+    top: -40%; right: -20%;
+    width: 320px; height: 320px;
+    border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--ember) 34%, transparent), transparent 62%);
+    pointer-events: none;
+  }
+  .flow-label {
+    position: relative;
+    font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+    letter-spacing: .16em; text-transform: uppercase;
+    color: var(--ember);
+  }
+  .flow-title {
+    position: relative;
+    margin-top: 12px;
+    font-family: var(--font-display); font-weight: 600;
+    font-size: 21px; letter-spacing: -.014em;
+    color: var(--paper);
+  }
+  .flow-intro {
+    padding: 18px 24px 4px;
+    font-size: 13.5px; line-height: 1.6;
+    color: var(--ink-mute);
+    font-style: italic;
+  }
+  .flow-body { padding: 16px 24px 22px; }
+
+  .flow-node {
+    display: grid; grid-template-columns: 32px 1fr;
+    padding-bottom: 14px;
+  }
+  .flow-node:last-child { padding-bottom: 0; }
+  .flow-rail { position: relative; }
+  .flow-seg {
+    position: absolute; left: 15px; width: 2px;
+    background: var(--c, var(--line-strong));
+  }
+  .flow-seg--top { top: 0; height: 16px; }
+  .flow-seg--bot { top: 30px; bottom: -14px; }
+  .flow-node:first-child .flow-seg--top { display: none; }
+  .flow-node:last-child .flow-seg--bot { display: none; }
+
+  .flow-dot {
+    position: absolute; left: 7px; top: 13px;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--paper-raised);
+    border: 2px solid var(--c, var(--line-strong));
+    display: flex; align-items: center; justify-content: center;
+  }
+  .flow-dot::after {
+    content: ''; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--c, var(--line-strong));
+  }
+
+  .flow-step {
+    position: relative;
+    padding: 11px 14px 13px;
+    border-radius: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    transition: transform .14s var(--ease-out), box-shadow .14s var(--ease-out);
+  }
+  .flow-step:hover { transform: translateX(2px); box-shadow: 0 4px 14px rgba(0,0,0,.06); }
+  .flow-actor {
+    font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+    letter-spacing: .12em; text-transform: uppercase;
+    color: var(--c, var(--ink-mute));
+  }
+  .flow-step-text {
+    margin-top: 4px; font-size: 13.5px; line-height: 1.5;
+    color: var(--ink-soft);
+  }
+  .flow-step-text b { font-weight: 600; color: var(--ink); }
+
+  /* variants */
+  .flow-node.system { --c: var(--flow-sys); }
+  .flow-node.doctor { --c: var(--flow-doc); }
+  .flow-node.pre    { --c: var(--flow-pre); }
+  .flow-node.pre    .flow-step { background: var(--flow-pre-soft); border-color: color-mix(in srgb, var(--flow-pre) 24%, transparent); }
+  .flow-node.guard  { --c: var(--flow-crit); }
+  .flow-node.guard  .flow-step { background: var(--flow-crit-soft); border-color: color-mix(in srgb, var(--flow-crit) 24%, transparent); }
+  .flow-node.guard  .flow-seg--top {
+    background: repeating-linear-gradient(180deg, var(--flow-crit) 0 5px, transparent 5px 10px);
+  }
+  .flow-node.guard  .flow-dot { border-style: dashed; }
+
+  /* outcome terminal */
+  .flow-outcome {
+    margin-top: 6px;
+    display: flex; align-items: center; gap: 12px;
+    padding: 13px 16px; border-radius: 11px;
+    background: var(--ink); color: var(--paper);
+  }
+  .flow-outcome svg { flex: 0 0 auto; color: var(--flow-ok); }
+  .flow-outcome-k {
+    font-family: var(--font-mono); font-size: 9.5px; font-weight: 600;
+    letter-spacing: .14em; text-transform: uppercase;
+    color: color-mix(in srgb, var(--paper) 55%, transparent);
+  }
+  .flow-outcome-v { font-size: 13px; font-weight: 600; margin-top: 2px; color: var(--paper); }
+
+  /* Deliver cards */
+  .deliver-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+  @media (max-width: 800px) { .deliver-grid { grid-template-columns: 1fr; } }
+  .deliver-card {
+    background: var(--paper-raised); border: 1px solid var(--line); padding: 28px;
+  }
+  .deliver-card h4 { font-family: var(--font-display); font-size: 17px; font-weight: 600; color: var(--ink); margin-bottom: 8px; letter-spacing: -.01em; }
+  .deliver-card > p { font-size: 13.5px; color: var(--ink-mute); line-height: 1.7; margin-bottom: 18px; }
+  .token-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+  .token { padding: 10px; text-align: center; border: 1px solid var(--line); background: var(--paper); }
+  .token-swatch { height: 24px; border-radius: 3px; margin-bottom: 8px; }
+  .token-name { font-family: var(--font-mono); font-size: 9.5px; color: var(--ink-mute); letter-spacing: .08em; line-height: 1.3; }
+  .metric-list { display: flex; flex-direction: column; gap: 0; }
+  .metric-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .metric-row:last-child { border-bottom: none; }
+  .metric-label { font-size: 13px; color: var(--ink-soft); }
+  .metric-val { font-family: var(--font-mono); font-size: 12px; color: var(--ember); font-weight: 600; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+  .tag {
+    font-family: var(--font-mono); font-size: 10px;
+    padding: 4px 10px; letter-spacing: .08em;
+    background: var(--paper); border: 1px solid var(--line);
+    color: var(--ink-mute);
+  }
+  .tag.ember { color: var(--ember); border-color: color-mix(in srgb, var(--ember) 30%, transparent); }
+
+  .rollout-steps { display: flex; flex-direction: column; gap: 0; }
+  .rollout-step {
+    display: grid; grid-template-columns: 92px 1fr; gap: 14px;
+    padding: 12px 0; border-bottom: 1px solid var(--line);
+  }
+  .rollout-step:last-child { border-bottom: none; }
+  .rollout-period { font-family: var(--font-mono); font-size: 11px; color: var(--ember); font-weight: 600; letter-spacing: .06em; }
+  .rollout-desc { font-size: 13px; color: var(--ink-soft); line-height: 1.55; }
+
+  .handoff-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .handoff-item { font-size: 13px; color: var(--ink-soft); padding-left: 18px; position: relative; line-height: 1.55; }
+  .handoff-item::before { content: '→'; position: absolute; left: 0; color: var(--ember); font-weight: 700; }
+
+  /* Surfaces */
+  .surfaces-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 900px) { .surfaces-grid { grid-template-columns: 1fr; } }
+  .surface-card { background: var(--paper-raised); border: 1px solid var(--line); padding: 18px; }
+  .surface-num { font-family: var(--font-mono); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--ember); margin-bottom: 8px; }
+  .surface-name { font-family: var(--font-display); font-size: 14px; font-weight: 600; color: var(--ink); margin-bottom: 6px; letter-spacing: -.008em; }
+  .surface-desc { font-size: 12.5px; color: var(--ink-mute); line-height: 1.6; }
+
+  /* Thesis */
+  .thesis-block {
+    background: var(--ink); color: var(--paper);
+    padding: 56px 40px; text-align: center;
+    margin: 40px 0;
+  }
+  .thesis-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: .22em; text-transform: uppercase; color: color-mix(in srgb, var(--paper) 35%, transparent); margin-bottom: 24px; }
+  .thesis-text {
+    font-family: var(--font-display); font-weight: 500;
+    font-size: clamp(20px, 2.4vw, 30px);
+    line-height: 1.45; max-width: 720px; margin: 0 auto;
+    color: color-mix(in srgb, var(--paper) 85%, transparent);
+  }
+  .thesis-text strong { color: var(--ember); font-weight: 700; }
+
+  .reflection-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 36px; }
+  @media (max-width: 900px) { .reflection-grid { grid-template-columns: 1fr; } }
+  .reflection-card { background: var(--paper-raised); border: 1px solid var(--line); padding: 26px; }
+  .reflection-card h4 { font-family: var(--font-display); font-size: 16px; font-weight: 600; color: var(--ink); margin-bottom: 10px; }
+  .reflection-card p { font-size: 13px; color: var(--ink-soft); line-height: 1.7; }
+
+  .reflection-tags {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    justify-content: center; margin-top: 36px;
+  }
+
+  /* Prev/Next nav */
+  .case-nav {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+    border-top: 2px solid var(--ink);
+    margin-top: 96px;
+  }
+  @media (max-width: 700px) { .case-nav { grid-template-columns: 1fr; } }
+  .case-nav-item {
+    padding: 32px 0; display: flex; flex-direction: column; gap: 8px;
+    transition: background var(--dur-fast) var(--ease-out);
+  }
+  .case-nav-item:hover { background: var(--paper-raised); }
+  .case-nav-item.is-disabled { opacity: 0.5; pointer-events: none; cursor: default; }
+  .case-nav-item.is-disabled:hover { background: transparent; }
+  .case-nav-item.next { text-align: right; align-items: flex-end; border-left: 1px solid var(--line); }
+  @media (max-width: 700px) {
+    .case-nav-item.next { text-align: left; align-items: flex-start; border-left: none; border-top: 1px solid var(--line); }
+  }
+  .case-nav-item-inner { padding: 0 32px; }
+  .case-nav-label { font-family: var(--font-mono); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-mute); }
+  .case-nav-title { font-family: var(--font-display); font-size: 22px; font-weight: 600; color: var(--ink); letter-spacing: -.014em; }
+  .case-nav-arrow { color: var(--ember); }
+
+  /* Footer */
+  .site-foot {
+    border-top: 1px solid var(--line);
+    padding: 28px 0;
+    margin-top: 0;
+    font-family: var(--font-mono); font-size: 12px;
+    letter-spacing: .14em; text-transform: uppercase;
+    color: var(--ink-mute);
+  }
+  .site-foot .t-wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  .site-foot a:hover { color: var(--ember); }
+</style>
+</head>
+<body>
+
+<div class="scroll-bar" id="scrollBar"></div>
+
+<header class="t-nav">
+  <div class="t-wrap">
+    <a class="t-logo" href="index.html" aria-label="MyWork — home">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <line x1="12" y1="2.5" x2="12" y2="21.5"/>
+        <line x1="2.5" y1="12" x2="21.5" y2="12"/>
+        <line x1="5.4" y1="5.4" x2="18.6" y2="18.6"/>
+        <line x1="18.6" y1="5.4" x2="5.4" y2="18.6"/>
+      </svg>
+      <b>MyWork</b>
+    </a>
+    <span class="t-grow"></span>
+    <a href="index.html" class="t-navlink">Home</a>
+    <a href="me.html" class="t-navlink">Me</a>
+    <div class="theme-toggle" role="group" aria-label="Theme">
+      <button data-theme-set="light" class="on" aria-label="Light theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+      <button data-theme-set="dark" aria-label="Dark theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="t-wrap">
+
+  <!-- Breadcrumb -->
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="index.html">Home</a>
+    <span class="sep">/</span>
+    <a href="index.html#work">Work</a>
+    <span class="sep">/</span>
+    <span class="current">IEWNS</span>
+  </nav>
+
+  <!-- Hero -->
+  <section class="case-hero">
+    <div>
+      <div class="case-eyebrow">01 — Case study · 2026</div>
+      <h1>ICU early warning &amp; notification system. <em>Intelligent. Mobile-first. Designed for India.</em></h1>
+      <p class="lede">A complete Double Diamond UX process — from ethnographic research and persona definition through information architecture, wireframes, and engineering handoff — for an AI-native ICU early warning system built for context-switching surgeons in Indian hospitals.</p>
+    </div>
+    <aside class="case-meta" aria-label="Project metadata">
+      <div class="case-meta-item">
+        <div class="case-meta-label">Hospital</div>
+        <div class="case-meta-val">Seven Star Hospital, Nagpur</div>
+      </div>
+      <div class="case-meta-item">
+        <div class="case-meta-label">Primary user</div>
+        <div class="case-meta-val">Dr. Prashant Rahate — Sr. Consultant Surgeon</div>
+      </div>
+      <div class="case-meta-item">
+        <div class="case-meta-label">Process</div>
+        <div class="case-meta-val">Double Diamond</div>
+      </div>
+      <div class="case-meta-item">
+        <div class="case-meta-label">Research practice</div>
+        <div class="case-meta-val">AI-augmented UX research</div>
+      </div>
+      <div class="case-meta-item">
+        <div class="case-meta-label">Deliverables</div>
+        <div class="case-meta-val">28 sections · 4 phases · full handoff</div>
+      </div>
+      <div class="case-meta-item">
+        <div class="case-meta-label">Tools</div>
+        <div class="case-meta-val">Figma · HL7 FHIR · NEWS2 · NABH</div>
+      </div>
+    </aside>
+  </section>
+
+  <!-- Process strip -->
+  <div class="process-strip">
+    <p class="process-label">Double Diamond — four phases · one system</p>
+    <div class="process-grid">
+      <div class="phase-card">
+        <div class="phase-dot">01</div>
+        <div class="phase-card-title">Discover</div>
+        <div class="phase-card-desc">Persona · ecosystem · interview design · clinical research · competitive analysis</div>
+        <div class="phase-count">8 artefacts · Sections 01–13</div>
+      </div>
+      <div class="phase-card">
+        <div class="phase-dot">02</div>
+        <div class="phase-card-title">Define</div>
+        <div class="phase-card-desc">POV statement · HMW questions · design brief · JTBD · priority matrix · principles</div>
+        <div class="phase-count">6 artefacts · Sections 14–19</div>
+      </div>
+      <div class="phase-card">
+        <div class="phase-dot">03</div>
+        <div class="phase-card-title">Develop</div>
+        <div class="phase-card-desc">Ideation · impact–effort matrix · IA · critical user flows · wireframes · MoSCoW</div>
+        <div class="phase-count">10 artefacts · Sections 20–23</div>
+      </div>
+      <div class="phase-card">
+        <div class="phase-dot">04</div>
+        <div class="phase-card-title">Deliver</div>
+        <div class="phase-card-desc">Design system · prototype · usability testing · engineering handoff · rollout · metrics</div>
+        <div class="phase-count">4 artefacts · Sections 24–28</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHASE 01 — DISCOVER -->
+  <section class="phase-section" id="discover">
+    <header class="phase-header">
+      <div class="phase-eyebrow">Phase 01 of 04</div>
+      <h2>Discover. <em>Understanding the world before designing for it.</em></h2>
+      <p>Systematic research across 8 artefacts — from verified real-world persona definition to competitive analysis of legacy ICU alert systems. Every design decision in later phases traces back to something found here.</p>
+    </header>
+
+    <h3 class="sec-title">Primary persona — Dr. Prashant Rahate</h3>
+    <p class="sec-sub">Not a composite. Built from verified real-world data — direct conversation, hospital profile, and observable clinical context. Every attribute is a design constraint, not a marketing assumption.</p>
+
+    <div class="persona-block">
+      <div class="persona-top">
+        <div class="persona-avatar">
+          <img src="https://sevenstarhospitals.com/frontend/images/doctora/drprashant-rahate-1.jpg" alt="Dr. Prashant Rahate" loading="lazy" />
+        </div>
+        <div>
+          <div class="persona-name">Dr. Prashant Rahate</div>
+          <div class="persona-role">Director &amp; Sr. Consultant · General &amp; Laparoscopic Surgery &amp; Endoscopy · Seven Star Hospital, Nagpur</div>
+          <div class="persona-quals">
+            <span class="qual-tag">M.B.B.S.</span>
+            <span class="qual-tag">M.S. Gen Surg</span>
+            <span class="qual-tag">FISCP</span>
+            <span class="qual-tag">FIAGES</span>
+            <span class="qual-tag">IRCAD Strasbourg</span>
+            <span class="qual-tag">Fellow ARCS India</span>
+          </div>
+        </div>
+        <div class="persona-score-box">
+          <div class="persona-score-lbl">Criticality score</div>
+          <div class="persona-score-num">9.4</div>
+          <div class="persona-score-note">Primary user</div>
+        </div>
+      </div>
+      <div class="persona-stats-row">
+        <div class="pstat"><div class="pstat-val">30+</div><div class="pstat-lbl">Years practising</div></div>
+        <div class="pstat"><div class="pstat-val">200+</div><div class="pstat-lbl">Surgeries / month</div></div>
+        <div class="pstat"><div class="pstat-val">2,000+</div><div class="pstat-lbl">Endoscopies / year</div></div>
+        <div class="pstat"><div class="pstat-val">150</div><div class="pstat-lbl">Bed hospital</div></div>
+        <div class="pstat"><div class="pstat-val">24/7</div><div class="pstat-lbl">Clinical responsibility</div></div>
+      </div>
+      <div class="persona-grid">
+        <div class="persona-cell">
+          <h4>Goals</h4>
+          <ul>
+            <li>Stay informed about every deteriorating ICU patient — at any hour — without adding to an extreme workload.</li>
+            <li>Make confident, fast decisions based on pre-interpreted data, not raw numbers.</li>
+            <li>Ensure no patient is at risk because he was in an OT.</li>
+          </ul>
+          <div class="ptags">
+            <span class="ptag ember">Early warning</span>
+            <span class="ptag ember">AI-assisted decisions</span>
+            <span class="ptag ember">Zero missed alerts</span>
+          </div>
+        </div>
+        <div class="persona-cell">
+          <h4>Frustrations</h4>
+          <ul>
+            <li>Being called too late — when the clinical window has closed.</li>
+            <li>Interrupted during surgery with incomplete information.</li>
+            <li>Having to call the nurse back for basic vitals.</li>
+            <li>Night-time emergencies with no context.</li>
+            <li>Alert systems that require being at a screen.</li>
+          </ul>
+          <div class="ptags">
+            <span class="ptag">Late escalation</span>
+            <span class="ptag">OT interruptions</span>
+            <span class="ptag">Information gaps</span>
+          </div>
+        </div>
+        <div class="persona-cell">
+          <h4>Physical constraints</h4>
+          <ul>
+            <li>In active surgery — both hands are sterile and occupied. Cannot touch a phone.</li>
+            <li>Cannot look away from the operative field for more than 2–3 seconds.</li>
+            <li>Only truly free when seated at a desk: perhaps 20% of the working day.</li>
+          </ul>
+          <div class="ptags">
+            <span class="ptag">Hands occupied</span>
+            <span class="ptag">No screen in OT</span>
+            <span class="ptag ember">Glance-only mobile</span>
+          </div>
+        </div>
+        <div class="persona-cell">
+          <h4>Technology stance</h4>
+          <ul>
+            <li>Explicitly requested AI as the core mechanism — not just a feature.</li>
+            <li>Comfortable with advanced medical technology. Not a "wait and see" adopter.</li>
+            <li>Pragmatic: the system must work 100%, every time.</li>
+          </ul>
+          <div class="ptags">
+            <span class="ptag">AI-forward</span>
+            <span class="ptag">Reliability-first</span>
+            <span class="ptag">Pragmatic</span>
+          </div>
+        </div>
+        <div class="persona-cell">
+          <h4>Decision-making style</h4>
+          <ul>
+            <li>Pattern recognition over data reading — wants the conclusion first, supporting data second.</li>
+            <li>Zero tolerance for missed escalation.</li>
+            <li>Expects AI to pre-interpret, not just display.</li>
+            <li>Values concision: 10-second alert, not a 10-screen dashboard.</li>
+          </ul>
+          <div class="ptags">
+            <span class="ptag ember">Pattern thinker</span>
+            <span class="ptag ember">Conclusion-first</span>
+            <span class="ptag ember">Delegate-confident</span>
+          </div>
+        </div>
+        <div class="persona-cell">
+          <h4>Context across the day</h4>
+          <ul>
+            <li>7 distinct interaction contexts: morning rounds, OPD, mid-surgery, post-surgery, evening rounds, home time, and 3 AM on-call.</li>
+            <li>The same patient alert demands a different format, urgency, and response in each context.</li>
+          </ul>
+          <div class="ptags">
+            <span class="ptag">7 contexts</span>
+            <span class="ptag">Globally trained</span>
+            <span class="ptag">Academically active</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="designer-note">
+      <div class="dn-label">Designer's note</div>
+      <p>Most personas are synthesised from multiple interviews. This one is built around a single, verified professional. Every feature must pass the <strong>"Dr. Rahate test"</strong> — does this work for a surgeon with 200+ monthly operations, who may be scrubbed in at 3 AM when the alert fires?</p>
+    </div>
+
+    <!-- Research insights -->
+    <div class="section-gap">
+      <h3 class="sec-title">Key research findings</h3>
+      <p class="sec-sub">Three evidence-backed insights that directly shaped the design direction — drawn from clinical environment analysis, competitive audit, and service blueprint mapping.</p>
+      <div class="insights-grid">
+        <div class="insight-card" data-num="01">
+          <div class="insight-tag">Finding 01 · Escalation delay</div>
+          <div class="insight-stat">12–18 min</div>
+          <div class="insight-text">Average documented delay between junior nurse observation and doctor escalation — caused by hesitation and judgement variance, not negligence. The design must remove the decision "should I call?"</div>
+        </div>
+        <div class="insight-card" data-num="02">
+          <div class="insight-tag">Finding 02 · Alert fatigue</div>
+          <div class="insight-stat">85–99%</div>
+          <div class="insight-text">Of ICU monitor alarms are false or clinically insignificant (industry benchmark). Any new system that adds volume — not intelligence — will be ignored within weeks. Precision is the primary design constraint.</div>
+        </div>
+        <div class="insight-card" data-num="03">
+          <div class="insight-tag">Finding 03 · Information gap</div>
+          <div class="insight-stat">0 context</div>
+          <div class="insight-text">When Dr. Rahate does receive a call, he gets raw numbers — no trend, no NEWS2 score, no interpreted risk — forcing a second call before he can decide. The problem is not data availability; it is interpretation and delivery.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ecosystem -->
+    <div class="section-gap">
+      <h3 class="sec-title">Stakeholder map — 5 user groups</h3>
+      <p class="sec-sub">ICU alert systems touch more than one person. Optimising for one user while creating friction for others is a common design failure this map prevents.</p>
+      <div class="ecosystem-grid">
+        <div class="eco-card">
+          <div class="eco-tier">Tier 1</div>
+          <div class="eco-role">Dr. Rahate</div>
+          <div class="eco-need">Clinical accountability. Alert via smartwatch + phone. Mobile-first, hands-free.</div>
+        </div>
+        <div class="eco-card">
+          <div class="eco-tier">Tier 2</div>
+          <div class="eco-role">ICU nurses</div>
+          <div class="eco-need">Bedside monitoring. Auto-escalation support. Station tablet + phone.</div>
+        </div>
+        <div class="eco-card">
+          <div class="eco-tier">Tier 3</div>
+          <div class="eco-role">On-call resident</div>
+          <div class="eco-need">Delegated alerts from senior. Full context on phone. Outcome reporting.</div>
+        </div>
+        <div class="eco-card">
+          <div class="eco-tier">Tier 4</div>
+          <div class="eco-role">Hospital admin</div>
+          <div class="eco-need">NABH compliance. Alert audit exports. Web console access.</div>
+        </div>
+        <div class="eco-card">
+          <div class="eco-tier">Integration</div>
+          <div class="eco-role">Hospital IT / HL7</div>
+          <div class="eco-need">FHIR data feed. No hardware replacement. Monitor integration.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pull-quote divider -->
+  <aside class="pull-quote">
+    <p>The problem is not <em>data availability</em>. It's interpretation and delivery — the gap between what the monitor knows and what the surgeon can act on.</p>
+    <cite>Synthesis after Discover</cite>
+  </aside>
+
+  <!-- PHASE 02 — DEFINE -->
+  <section class="phase-section" id="define">
+    <header class="phase-header">
+      <div class="phase-eyebrow">Phase 02 of 04</div>
+      <h2>Define. <em>Converging research into a sharp, actionable problem.</em></h2>
+      <p>POV statement, 24 HMW questions (10 P1 critical), formal design brief, Jobs To Be Done framework, priority matrix, and 5 design principles — all derived directly from Discover artefacts.</p>
+    </header>
+
+    <h3 class="sec-title">Point of view statement</h3>
+    <p class="sec-sub">The POV translates research into a human-centred problem frame. Not a solution brief — it defines who we're designing for, what they genuinely need, and the deeper insight that makes this problem worth solving.</p>
+
+    <div class="pov-block">
+      <div class="pov-meta">Point of view — primary user · Dr. Prashant Rahate</div>
+      <div class="pov-clauses">
+        <div class="pov-clause">
+          <div class="pov-clause-lbl" style="color:var(--ember)">Who</div>
+          <div class="pov-clause-text"><span class="pov-user">Dr. Prashant Rahate</span> — a high-volume consultant surgeon managing 200+ patients per month across ICU, OPD, and operating theatre contexts simultaneously.</div>
+        </div>
+        <div class="pov-clause">
+          <div class="pov-clause-lbl" style="color:color-mix(in srgb, var(--paper) 60%, transparent)">Needs</div>
+          <div class="pov-clause-text pov-need">A way to receive contextualised, prioritised patient deterioration alerts that reach him regardless of where he is and require no cognitive effort to interpret.</div>
+        </div>
+        <div class="pov-clause">
+          <div class="pov-clause-lbl" style="color:color-mix(in srgb, var(--paper) 40%, transparent)">Because</div>
+          <div class="pov-clause-text pov-insight">The current nurse-to-doctor phone escalation system is mediated by human judgement gaps, communication delays, and information loss — meaning the people most responsible for patient outcomes are often the last to know when a patient is deteriorating.</div>
+        </div>
+      </div>
+      <div class="pov-parts">
+        <div class="pov-part">
+          <div class="pov-part-lbl">User</div>
+          <p>A high-volume consultant surgeon — the single point of clinical accountability for ICU patients across a 24-hour cycle, constantly context-switching between surgical, clinical, and administrative roles.</p>
+        </div>
+        <div class="pov-part">
+          <div class="pov-part-lbl">Need</div>
+          <p>Contextualised, prioritised early warnings — delivered instantly, wherever he is, with enough clinical interpretation pre-done that he can decide in seconds without calling back for more information.</p>
+        </div>
+        <div class="pov-part">
+          <div class="pov-part-lbl">Insight</div>
+          <p>The system fails not because no one is watching — nurses are present — but because observation → decision → escalation → communication is riddled with judgement variance and information degradation that costs critical minutes.</p>
+        </div>
+      </div>
+      <div class="ruled-out">
+        <div class="ruled-out-title">What this POV rules out</div>
+        <ul>
+          <li>Not a nurse alert problem — nurses are doing their job</li>
+          <li>Not a data problem — vitals data already exists on monitors</li>
+          <li>Not a "more alerts" problem — the solution is smarter, not louder</li>
+          <li>Not primarily a technology problem — it's about trust and workflow fit</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="section-gap">
+      <h3 class="sec-title">How might we — top 5 P1 critical questions</h3>
+      <p class="sec-sub">24 HMW questions across 5 clusters, drawn directly from the journey map, service blueprint, empathy map, and assumptions log. These 5 are the non-negotiables — unsolved, the system fails its core purpose.</p>
+      <div class="hmw-grid">
+        <div class="hmw-card">
+          <div class="hmw-id">HMW-A1</div>
+          <div>
+            <div class="hmw-q">How might we <strong>pre-interpret a deteriorating patient's vitals</strong> so that Dr. Rahate receives a clinical summary instead of raw numbers?</div>
+            <div class="hmw-src">Service blueprint — Stage 7: doctor asks for vitals over phone; receives numbers without context</div>
+          </div>
+          <span class="hmw-p">P1 Critical</span>
+        </div>
+        <div class="hmw-card">
+          <div class="hmw-id">HMW-B1</div>
+          <div>
+            <div class="hmw-q">How might we <strong>reach Dr. Rahate during surgery</strong> when his phone is locked in a scrub locker — without breaking sterile protocol?</div>
+            <div class="hmw-src">Journey map — 10 AM–4 PM surgery window: phone physically inaccessible</div>
+          </div>
+          <span class="hmw-p">P1 Critical</span>
+        </div>
+        <div class="hmw-card">
+          <div class="hmw-id">HMW-C1</div>
+          <div>
+            <div class="hmw-q">How might we <strong>remove the junior nurse's hesitation to escalate</strong> by replacing the decision "should I call the doctor?" with a clear system prompt?</div>
+            <div class="hmw-src">Service blueprint — Stage 4: junior nurses delay; senior nurses go faster</div>
+          </div>
+          <span class="hmw-p">P1 Critical</span>
+        </div>
+        <div class="hmw-card">
+          <div class="hmw-id">HMW-D1</div>
+          <div>
+            <div class="hmw-q">How might we <strong>show exactly why an alert fired</strong> — which vitals crossed which thresholds — so Dr. Rahate can calibrate trust in the system over time?</div>
+            <div class="hmw-src">Interview D5 — trust criteria require explainability, not just accuracy</div>
+          </div>
+          <span class="hmw-p">P1 Critical</span>
+        </div>
+        <div class="hmw-card">
+          <div class="hmw-id">HMW-E1</div>
+          <div>
+            <div class="hmw-q">How might we <strong>integrate with Philips bedside monitors via HL7</strong> without requiring IT to replace or reconfigure hardware?</div>
+            <div class="hmw-src">Environment analysis — HL7 FHIR capability confirmed at Seven Star; no hardware replacement budget</div>
+          </div>
+          <span class="hmw-p">P1 Critical</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-gap">
+      <h3 class="sec-title">5 design principles</h3>
+      <p class="sec-sub">These are the editorial policy of the product — not feature descriptions, but decision rules. When two options are both technically feasible, the principles decide which one ships.</p>
+      <div class="principles-grid">
+        <div class="principle">
+          <div class="principle-num">01</div>
+          <div class="principle-tag">Alert integrity</div>
+          <div class="principle-name">Every interruption must earn its place</div>
+          <div class="principle-desc">An alert that fires unnecessarily trains the user to ignore the next one. Clinical credibility is built one accurate alert at a time and destroyed by one false one too many. Design for precision over volume.</div>
+        </div>
+        <div class="principle">
+          <div class="principle-num">02</div>
+          <div class="principle-tag">Clinical readiness</div>
+          <div class="principle-name">Context before numbers — always</div>
+          <div class="principle-desc">Every alert must answer three questions before Dr. Rahate has to ask them: <em>who? how bad? why?</em> Information hierarchy: patient identity → severity signal → clinical interpretation → supporting data. Never the reverse.</div>
+        </div>
+        <div class="principle">
+          <div class="principle-num">03</div>
+          <div class="principle-tag">Human authority</div>
+          <div class="principle-name">The AI advises — the doctor commands</div>
+          <div class="principle-desc">Clinical accountability cannot be delegated to a system. The doctor must always feel like the agent, not the recipient, of the system's logic. AI suggests "possible sepsis" — it never asserts "patient has ARDS."</div>
+        </div>
+        <div class="principle">
+          <div class="principle-num">04</div>
+          <div class="principle-tag">Contextual fit</div>
+          <div class="principle-name">Design for the moment, not the device</div>
+          <div class="principle-desc">Dr. Rahate interacts with this system in 7 different contexts across a typical day. The same alert has different appropriate formats and urgency thresholds in each. Device type is a proxy for context — not a substitute.</div>
+        </div>
+        <div class="principle full-w">
+          <div class="principle-num">05</div>
+          <div class="principle-tag">Trust architecture</div>
+          <div class="principle-name">Earn trust incrementally — never assume it</div>
+          <div class="principle-desc">Trust cannot be installed in training or sold in a demo. It is earned through repeated, predictable, accurate behaviour over time. The long-term measure of design success is not "did he use it?" but <em>"does he rely on the silence as much as the alert?"</em></div>
+          <div class="trust-ramp">
+            <div class="trust-ramp-step">
+              <div class="trust-ramp-when">Week 1–2</div>
+              <div class="trust-ramp-what">Full explainability. No automation. Every alert shows its reasoning.</div>
+            </div>
+            <div class="trust-ramp-step">
+              <div class="trust-ramp-when">Week 3–4</div>
+              <div class="trust-ramp-what">Threshold defaults proposed. Auto-escalation offered as opt-in.</div>
+            </div>
+            <div class="trust-ramp-step">
+              <div class="trust-ramp-when">Month 2+</div>
+              <div class="trust-ramp-what">System operates at full autonomy for features explicitly enabled.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PHASE 03 — DEVELOP -->
+  <section class="phase-section" id="develop">
+    <header class="phase-header">
+      <div class="phase-eyebrow">Phase 03 of 04</div>
+      <h2>Develop. <em>From insight to concept — diverge, then converge.</em></h2>
+      <p>Eight concepts evaluated on Impact × Effort. Four chosen for the MVP. Information architecture across five layers. Three critical user flows that define the system's essential behaviour.</p>
+    </header>
+
+    <h3 class="sec-title">4 MVP design concepts</h3>
+    <p class="sec-sub">Eight concepts were generated (Crazy 8s). Four clear the principles bar. AR HUD, verbal orders, and family portal were considered and explicitly rejected — each for a defensible reason.</p>
+    <div class="concepts-grid">
+      <div class="concept-card">
+        <div class="concept-num">Concept · 01 · Chosen</div>
+        <div class="concept-name">Smartwatch-first alert channel</div>
+        <div class="concept-bet">Replace the pager and the WhatsApp call. The smartwatch becomes the primary alert surface — patient name, bed, NEWS2 score, trend direction, top concern, and two-tap action all on the wrist. Phone is the deep-context fallback. This establishes the channel all other concepts ride on.</div>
+        <div class="concept-spec">
+          <div class="concept-spec-row"><span class="concept-spec-lbl">Solves</span><span class="concept-spec-val">HMW-B1 · HMW-A1 — reach the doctor when the phone can't.</span></div>
+          <div class="concept-spec-row"><span class="concept-spec-lbl">Mechanism</span><span class="concept-spec-val">HL7 → Engine → Watch push.</span></div>
+          <div class="concept-spec-row"><span class="concept-spec-lbl">Risk</span><span class="concept-spec-val">Watch adoption (assumption A-01) — needs validation before pilot.</span></div>
+        </div>
+      </div>
+      <div class="concept-card">
+        <div class="concept-num">Concept · 03 · Chosen</div>
+        <div class="concept-name">Predictive pre-alert window</div>
+        <div class="concept-bet">Don't wait for NEWS2 to cross threshold. Fire a soft pre-alert 60–90 minutes earlier when trend trajectory predicts deterioration. This is the strategic ML bet that differentiates IEWNS from every legacy EWS in the competitive landscape — the reason this is not just "another alert app."</div>
+        <div class="concept-spec">
+          <div class="concept-spec-row"><span class="concept-spec-lbl">Solves</span><span class="concept-spec-val">HMW-A5 · HMW-A2 — act before the crisis, not during it.</span></div>
+          <div class="concept-spec-row"><span class="concept-spec-lbl">Mechanism</span><span class="concept-spec-val">ML model on a 4-hour vitals window with slope analysis.</span></div>
+          <div class="concept-spec-row"><span class="concept-spec-lbl">Risk</span><span class="concept-spec-val">Precision — false pre-alerts erode trust faster than missed ones.</span></div>
+        </div>
+      </div>
+      <div class="concept-card">
+        <div class="concept-num">Concept · 04 · Chosen</div>
+        <div class="concept-name">OT-schedule-aware auto-routing</div>
+        <div class="concept-bet">The system reads the surgical schedule. While Dr. Rahate is in OT, alerts fire on his watch <em>and</em> mirror to the on-call resident's phone in parallel — no acknowledgement, no escalation gap. 90 seconds of silence triggers full handoff to resident.</div>
+        <div class="concept-spec">
+          <div class="concept-spec-row"><span class="concept-spec-lbl">Solves</span><span class="concept-spec-val">HMW-B1 · HMW-C1 — close the surgery-time escalation gap.</span></div>
+          <div class="concept-spec-row"><span class="concept-spec-lbl">Mechanism</span><span class="concept-spec-val">OT scheduling API + 90-second acknowledgement timer.</span></div>
+          <div class="concept-spec-row"><span class="concept-spec-lbl">Risk</span><span class="concept-spec-val">Schedule integration (assumption A-08) — depends on hospital IT.</span></div>
+        </div>
+      </div>
+      <div class="concept-card">
+        <div class="concept-num">Concept · 08 · Chosen</div>
+        <div class="concept-name">Per-patient risk-class tuning</div>
+        <div class="concept-bet">At admission the doctor sets a risk class — Routine, Watch, High, Critical. The engine tunes thresholds, trend windows, and alert behaviours per class. A post-cardiac case fires earlier than a stable post-cholecystectomy. Generic NEWS2 is the floor, not the ceiling — this is what makes the AI clinically credible.</div>
+        <div class="concept-spec">
+          <div class="concept-spec-row"><span class="concept-spec-lbl">Solves</span><span class="concept-spec-val">HMW-A3 · HMW-D3 — generic NEWS2 isn't enough for surgical cases.</span></div>
+          <div class="concept-spec-row"><span class="concept-spec-lbl">Mechanism</span><span class="concept-spec-val">Class-specific scoring weights tuned per patient at admission.</span></div>
+          <div class="concept-spec-row"><span class="concept-spec-lbl">Risk</span><span class="concept-spec-val">Class drift — must be reviewed daily on rounds.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-gap">
+      <h3 class="sec-title">Information architecture — six layers, one system</h3>
+      <p class="sec-sub">Not a single app — six surfaces serving five actors, each tuned to one job. The tree is intentionally shallow: every leaf is one screen or feature, no deeper than three taps from its layer's entry point.</p>
+      <div class="ia-grid">
+        <div class="ia-layer-card">
+          <div class="ia-layer-head">
+            <div class="ia-layer-icon">🩺</div>
+            <div><div class="ia-layer-title">01 · Doctor layer</div><div class="ia-layer-role">Dr. Rahate + future surgeons</div></div>
+          </div>
+          <ul class="ia-items">
+            <li class="ia-item mvp">Smartwatch — critical alert surface <span class="mvp-badge">MVP Primary</span></li>
+            <li class="ia-item mvp">Two-tap actions: I'm Coming · Escalate · Hold &amp; Brief</li>
+            <li class="ia-item mvp">Phone — alert detail, vitals trend, AI reasoning</li>
+            <li class="ia-item mvp">Patient roster with live NEWS2 scores</li>
+            <li class="ia-item">Voice brief via earbud <span class="future-badge">v1.5</span></li>
+          </ul>
+        </div>
+        <div class="ia-layer-card">
+          <div class="ia-layer-head">
+            <div class="ia-layer-icon">👩‍⚕️</div>
+            <div><div class="ia-layer-title">02 · Nurse layer</div><div class="ia-layer-role">ICU bedside nurses</div></div>
+          </div>
+          <ul class="ia-items">
+            <li class="ia-item mvp">Station tablet — multi-patient EWS board <span class="mvp-badge">MVP</span></li>
+            <li class="ia-item mvp">Colour-coded by NEWS2 · sortable</li>
+            <li class="ia-item mvp">Doctor reachability: OT / OPD / Available</li>
+            <li class="ia-item mvp">Manual score entry — fallback for monitor dropout</li>
+            <li class="ia-item mvp">Closed-loop outcome entry</li>
+          </ul>
+        </div>
+        <div class="ia-layer-card">
+          <div class="ia-layer-head">
+            <div class="ia-layer-icon">🏥</div>
+            <div><div class="ia-layer-title">03 · Resident layer</div><div class="ia-layer-role">On-call resident</div></div>
+          </div>
+          <ul class="ia-items">
+            <li class="ia-item mvp">Delegated alerts with full context <span class="mvp-badge">MVP</span></li>
+            <li class="ia-item mvp">Direct voice note from Dr. Rahate</li>
+            <li class="ia-item mvp">Outcome reporting — closes the loop back</li>
+          </ul>
+        </div>
+        <div class="ia-layer-card">
+          <div class="ia-layer-head">
+            <div class="ia-layer-icon">📋</div>
+            <div><div class="ia-layer-title">04 · Admin layer</div><div class="ia-layer-role">Hospital operations</div></div>
+          </div>
+          <ul class="ia-items">
+            <li class="ia-item mvp">NABH audit export — monthly PDF + CSV <span class="mvp-badge">MVP</span></li>
+            <li class="ia-item mvp">Alert quality dashboard: precision, recall</li>
+            <li class="ia-item mvp">User &amp; role management</li>
+            <li class="ia-item">Billing &amp; revenue per patient day <span class="future-badge">v1.5</span></li>
+          </ul>
+        </div>
+        <div class="ia-layer-card">
+          <div class="ia-layer-head">
+            <div class="ia-layer-icon">🧠</div>
+            <div><div class="ia-layer-title">05 · AI backbone</div><div class="ia-layer-role">The engine no human sees directly</div></div>
+          </div>
+          <ul class="ia-items">
+            <li class="ia-item mvp">Real-time NEWS2 — 1-minute resolution <span class="mvp-badge">MVP</span></li>
+            <li class="ia-item mvp">Trend detection — sliding-window slope analysis</li>
+            <li class="ia-item mvp">Predictive pre-alert — ML, 60–90 min lookahead</li>
+            <li class="ia-item mvp">AI reasoning generator — "why this alert" narrative</li>
+            <li class="ia-item">HL7 / FHIR inbound · OT schedule API · EMR pull</li>
+          </ul>
+        </div>
+        <div class="ia-layer-card">
+          <div class="ia-layer-head">
+            <div class="ia-layer-icon">🔌</div>
+            <div><div class="ia-layer-title">06 · Integration layer</div><div class="ia-layer-role">Hospital-side connections</div></div>
+          </div>
+          <ul class="ia-items">
+            <li class="ia-item mvp">HL7 / FHIR — live vitals from bedside monitors <span class="mvp-badge">MVP</span></li>
+            <li class="ia-item mvp">OT schedule API — know when doctors are in surgery</li>
+            <li class="ia-item mvp">SMS / WhatsApp gateway — fallback if push fails</li>
+            <li class="ia-item mvp">EMR pull — medications, labs, allergies for context</li>
+            <li class="ia-item">Family communication portal <span class="future-badge">Phase 2</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-gap">
+      <h3 class="sec-title">Three critical user flows</h3>
+      <p class="sec-sub">Hundreds of micro-flows could be diagrammed. These three are decisive — every other case is a degenerate version of one of them. Each flow names the actor at every step, because handoffs are where every legacy EWS fails.</p>
+
+      <div class="flows-legend" aria-label="Flow legend">
+        <div class="flows-legend-item">
+          <span class="flows-legend-dot" style="background:var(--flow-sys)"></span>
+          <span class="flows-legend-key" style="color:var(--flow-sys)">System</span>
+          <span>autonomous detection &amp; routing</span>
+        </div>
+        <div class="flows-legend-item">
+          <span class="flows-legend-dot" style="background:var(--flow-doc)"></span>
+          <span class="flows-legend-key" style="color:var(--flow-doc)">Doctor</span>
+          <span>human decision point</span>
+        </div>
+        <div class="flows-legend-item">
+          <span class="flows-legend-dot" style="background:var(--flow-crit)"></span>
+          <span class="flows-legend-key" style="color:var(--flow-crit)">Critical</span>
+          <span>guard / fallback path</span>
+        </div>
+        <div class="flows-legend-item">
+          <span class="flows-legend-dot" style="background:var(--flow-pre)"></span>
+          <span class="flows-legend-key" style="color:var(--flow-pre)">Pre-alert</span>
+          <span>soft, amber severity</span>
+        </div>
+      </div>
+
+      <div class="flows-grid">
+
+        <!-- FLOW A -->
+        <section class="flow-card">
+          <div class="flow-head">
+            <div class="flow-label">Flow A · 02:47 AM</div>
+            <h4 class="flow-title">The night-time critical alert</h4>
+          </div>
+          <p class="flow-intro">Dr. Rahate is asleep at home. Bed 6 is deteriorating. The system must wake him, brief him, and let him act — all from one device.</p>
+          <div class="flow-body">
+            <div class="flow-node system">
+              <div class="flow-rail"><span class="flow-seg flow-seg--top"></span><span class="flow-dot"></span><span class="flow-seg flow-seg--bot"></span></div>
+              <div class="flow-step"><div class="flow-actor">System</div><div class="flow-step-text">NEWS2 crosses <b>7</b> → alert fires to smartwatch with haptic escalation.</div></div>
+            </div>
+            <div class="flow-node doctor">
+              <div class="flow-rail"><span class="flow-seg flow-seg--top"></span><span class="flow-dot"></span><span class="flow-seg flow-seg--bot"></span></div>
+              <div class="flow-step"><div class="flow-actor">Doctor</div><div class="flow-step-text">Glances at wrist — patient name, bed, score, and AI summary visible.</div></div>
+            </div>
+            <div class="flow-node doctor">
+              <div class="flow-rail"><span class="flow-seg flow-seg--top"></span><span class="flow-dot"></span><span class="flow-seg flow-seg--bot"></span></div>
+              <div class="flow-step"><div class="flow-actor">Doctor</div><div class="flow-step-text">Two-tap: <b>"Escalate to resident"</b> → voice note sent automatically.</div></div>
+            </div>
+            <div class="flow-node system">
+              <div class="flow-rail"><span class="flow-seg flow-seg--top"></span><span class="flow-dot"></span><span class="flow-seg flow-seg--bot"></span></div>
+              <div class="flow-step"><div class="flow-actor">System</div><div class="flow-step-text">Resident receives the delegated alert with full senior context.</div></div>
+            </div>
+            <div class="flow-node guard">
+              <div class="flow-rail"><span class="flow-seg flow-seg--top"></span><span class="flow-dot"></span></div>
+              <div class="flow-step"><div class="flow-actor">Critical · guard</div><div class="flow-step-text"><b>If no ack in 90s</b> → SMS fallback fires, regardless of app state.</div></div>
+            </div>
+            <div class="flow-outcome">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              <div><div class="flow-outcome-k">Outcome</div><div class="flow-outcome-v">Resident owns it · fallback guaranteed</div></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- FLOW B -->
+        <section class="flow-card">
+          <div class="flow-head">
+            <div class="flow-label">Flow B · Mid-surgery</div>
+            <h4 class="flow-title">Alert during active surgery</h4>
+          </div>
+          <p class="flow-intro">Dr. Rahate is scrubbed in. His phone is locked in the locker. The system cannot wait for a call that cannot be made.</p>
+          <div class="flow-body">
+            <div class="flow-node system">
+              <div class="flow-rail"><span class="flow-seg flow-seg--top"></span><span class="flow-dot"></span><span class="flow-seg flow-seg--bot"></span></div>
+              <div class="flow-step"><div class="flow-actor">System</div><div class="flow-step-text">OT schedule API confirms Dr. Rahate is in surgery.</div></div>
+            </div>
+            <div class="flow-node system">
+              <div class="flow-rail"><span class="flow-seg flow-seg--top"></span><span class="flow-dot"></span><span class="flow-seg flow-seg--bot"></span></div>
+              <div class="flow-step"><div class="flow-actor">System</div><div class="flow-step-text">Alert fires to watch <b>AND</b> resident phone simultaneously.</div></div>
+            </div>
+            <div class="flow-node doctor">
+              <div class="flow-rail"><span class="flow-seg flow-seg--top"></span><span class="flow-dot"></span><span class="flow-seg flow-seg--bot"></span></div>
+              <div class="flow-step"><div class="flow-actor">Doctor</div><div class="flow-step-text">Wrist buzz — glances at watch without breaking the sterile field.</div></div>
+            </div>
+            <div class="flow-node doctor">
+              <div class="flow-rail"><span class="flow-seg flow-seg--top"></span><span class="flow-dot"></span><span class="flow-seg flow-seg--bot"></span></div>
+              <div class="flow-step"><div class="flow-actor">Doctor</div><div class="flow-step-text">Single tap: <b>"Resident handling"</b> — loop closed.</div></div>
+            </div>
+            <div class="flow-node guard">
+              <div class="flow-rail"><span class="flow-seg flow-seg--top"></span><span class="flow-dot"></span></div>
+              <div class="flow-step"><div class="flow-actor">Critical · guard</div><div class="flow-step-text"><b>If P1 critical and no response</b> → OT intercom triggered via nurse.</div></div>
+            </div>
+            <div class="flow-outcome">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              <div><div class="flow-outcome-k">Outcome</div><div class="flow-outcome-v">Closed without breaking scrub</div></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- FLOW C -->
+        <section class="flow-card">
+          <div class="flow-head">
+            <div class="flow-label">Flow C · Pre-alert</div>
+            <h4 class="flow-title">Predictive deterioration warning</h4>
+          </div>
+          <p class="flow-intro">The patient hasn't crossed threshold yet. Trend trajectory predicts deterioration in 60–90 minutes. The system acts before the crisis, not during it.</p>
+          <div class="flow-body">
+            <div class="flow-node system">
+              <div class="flow-rail"><span class="flow-seg flow-seg--top"></span><span class="flow-dot"></span><span class="flow-seg flow-seg--bot"></span></div>
+              <div class="flow-step"><div class="flow-actor">System</div><div class="flow-step-text">ML model detects a trending pattern — pre-alert score computed.</div></div>
+            </div>
+            <div class="flow-node pre">
+              <div class="flow-rail"><span class="flow-seg flow-seg--top"></span><span class="flow-dot"></span><span class="flow-seg flow-seg--bot"></span></div>
+              <div class="flow-step"><div class="flow-actor">System · pre-alert</div><div class="flow-step-text">Soft pre-alert fires to phone with <b>amber</b> severity — not red.</div></div>
+            </div>
+            <div class="flow-node doctor">
+              <div class="flow-rail"><span class="flow-seg flow-seg--top"></span><span class="flow-dot"></span><span class="flow-seg flow-seg--bot"></span></div>
+              <div class="flow-step"><div class="flow-actor">Doctor</div><div class="flow-step-text">Reviews the trend chart — 4-hour vitals window, slope highlighted.</div></div>
+            </div>
+            <div class="flow-node doctor">
+              <div class="flow-rail"><span class="flow-seg flow-seg--top"></span><span class="flow-dot"></span><span class="flow-seg flow-seg--bot"></span></div>
+              <div class="flow-step"><div class="flow-actor">Doctor</div><div class="flow-step-text"><b>"Increase monitoring frequency"</b> → nurse station updated.</div></div>
+            </div>
+            <div class="flow-node guard">
+              <div class="flow-rail"><span class="flow-seg flow-seg--top"></span><span class="flow-dot"></span></div>
+              <div class="flow-step"><div class="flow-actor">Critical · guard</div><div class="flow-step-text"><b>If vitals worsen</b> → auto-escalates to a full critical alert.</div></div>
+            </div>
+            <div class="flow-outcome">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              <div><div class="flow-outcome-k">Outcome</div><div class="flow-outcome-v">Caught 60–90 min early</div></div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- Pull-quote divider -->
+  <aside class="pull-quote">
+    <p>The AI <em>advises</em>. The doctor commands. Clinical accountability cannot be delegated to a system — it can only be supported by one.</p>
+    <cite>Design principle 03 · the line that decided every screen</cite>
+  </aside>
+
+  <!-- PHASE 04 — DELIVER -->
+  <section class="phase-section" id="deliver">
+    <header class="phase-header">
+      <div class="phase-eyebrow">Phase 04 of 04</div>
+      <h2>Deliver. <em>Converging design into a shipped, measured, defended product.</em></h2>
+      <p>A clinical alert system does not get to make visual choices casually. Colour signals severity. Type signals legibility under fatigue. Motion signals state, never delight.</p>
+    </header>
+
+    <h3 class="sec-title">Design system — six key screens</h3>
+    <p class="sec-sub">Constraints first, components second. Tokens define what each colour and motion must guarantee before the first component is drawn. Every screen is an argument — this content, in this order, at this density, because of principle N.</p>
+
+    <div class="deliver-grid">
+      <div class="deliver-card">
+        <h4>Semantic colour tokens — severity palette</h4>
+        <p>Colour signals clinical urgency. Never decorative. NEWS2 score maps directly to colour tier.</p>
+        <div class="token-row">
+          <div class="token"><div class="token-swatch" style="background:var(--sev-amber)"></div><div class="token-name">NEWS 4<br>Amber</div></div>
+          <div class="token"><div class="token-swatch" style="background:var(--sev-orange)"></div><div class="token-name">NEWS 5–6<br>Orange</div></div>
+          <div class="token"><div class="token-swatch" style="background:var(--sev-red)"></div><div class="token-name">NEWS 7+<br>Red</div></div>
+          <div class="token"><div class="token-swatch" style="background:#0a0908"></div><div class="token-name">Dark mode<br>3 AM</div></div>
+        </div>
+        <div class="tag-row">
+          <span class="tag ember">48px gloved-tap targets</span>
+          <span class="tag ember">WCAG 2.2 AA on all screens</span>
+          <span class="tag">Colour never alone — always + text</span>
+        </div>
+      </div>
+      <div class="deliver-card">
+        <h4>Motion grammar &amp; haptic mapping</h4>
+        <p>220ms alert entry. 90-second escalation ring. No bounce. Three haptic tiers mapped to alert severity.</p>
+        <div class="metric-list">
+          <div class="metric-row"><span class="metric-label">Alert entry animation</span><span class="metric-val">220ms</span></div>
+          <div class="metric-row"><span class="metric-label">Escalation countdown ring</span><span class="metric-val">90 sec</span></div>
+          <div class="metric-row"><span class="metric-label">Haptic Tier 1 — Pre-alert</span><span class="metric-val">Single pulse</span></div>
+          <div class="metric-row"><span class="metric-label">Haptic Tier 2 — Alert</span><span class="metric-val">Triple pulse</span></div>
+          <div class="metric-row"><span class="metric-label">Haptic Tier 3 — Critical</span><span class="metric-val">Persistent</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-gap">
+      <h3 class="sec-title">Six key screens</h3>
+      <div class="surfaces-grid">
+        <div class="surface-card">
+          <div class="surface-num">Surface 01 · Watch</div>
+          <div class="surface-name">Critical alert — 02:47 AM</div>
+          <div class="surface-desc">Default + escalating state. Patient · score · trend · concern · two-tap actions. 10-second read target.</div>
+        </div>
+        <div class="surface-card">
+          <div class="surface-num">Surface 02 · Phone</div>
+          <div class="surface-name">Alert detail view</div>
+          <div class="surface-desc">Vitals trend chart · AI reasoning · suggested action. Conclusion first, raw data last.</div>
+        </div>
+        <div class="surface-card">
+          <div class="surface-num">Surface 03 · Tablet</div>
+          <div class="surface-name">Nurse station EWS board</div>
+          <div class="surface-desc">Multi-patient board, colour-coded, sortable by NEWS2. Doctor reachability status live.</div>
+        </div>
+        <div class="surface-card">
+          <div class="surface-num">Surface 04 · Phone</div>
+          <div class="surface-name">Resident delegated alert</div>
+          <div class="surface-desc">Delegated alert with full senior context. Voice note from Dr. Rahate. Outcome reporting.</div>
+        </div>
+        <div class="surface-card">
+          <div class="surface-num">Surface 05 · Web</div>
+          <div class="surface-name">Admin NABH dashboard</div>
+          <div class="surface-desc">NABH audit export + alert quality dashboard. Precision · recall · response time.</div>
+        </div>
+        <div class="surface-card">
+          <div class="surface-num">Surface 06 · Phone</div>
+          <div class="surface-name">Morning briefing</div>
+          <div class="surface-desc">1-line summary per patient. Overnight events in order. Designed to be read in 90 seconds at handover.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="deliver-grid section-gap">
+      <div class="deliver-card">
+        <h4>Usability testing — 5 clinicians beyond Dr. Rahate</h4>
+        <p>A single-user case study is a thesis, not a product. To validate the system holds outside the originating clinician's mental model, tested against 2 ICU surgeons, 2 ICU nurses, and 1 senior resident. Protocol: 45 min, think-aloud, 3 scripted scenarios per role.</p>
+        <div class="metric-list">
+          <div class="metric-row"><span class="metric-label">System Usability Scale target</span><span class="metric-val">SUS ≥ 80</span></div>
+          <div class="metric-row"><span class="metric-label">Time-to-acknowledge on watch</span><span class="metric-val">&lt; 15 sec</span></div>
+          <div class="metric-row"><span class="metric-label">Critical task failures allowed</span><span class="metric-val">Zero</span></div>
+          <div class="metric-row"><span class="metric-label">Alert precision target</span><span class="metric-val">≥ 0.85</span></div>
+          <div class="metric-row"><span class="metric-label">False-positive rate ceiling</span><span class="metric-val">≤ 0.15</span></div>
+        </div>
+        <div class="tag-row">
+          <span class="tag">Think-aloud · n = 5</span>
+          <span class="tag">SUS + NASA-TLX</span>
+          <span class="tag">Issue → Response traceability</span>
+        </div>
+      </div>
+      <div class="deliver-card">
+        <h4>Phased rollout — shipping safely</h4>
+        <p>A clinical system earns its scale. The default outcome at each phase is "hold." Advancing requires evidence; staying is free. A kill-switch is ready at every step.</p>
+        <div class="rollout-steps">
+          <div class="rollout-step">
+            <div class="rollout-period">Week 0</div>
+            <div class="rollout-desc">IT readiness · HL7 endpoint live · SMS fallback tested · staff trained</div>
+          </div>
+          <div class="rollout-step">
+            <div class="rollout-period">Week 1–4</div>
+            <div class="rollout-desc">Pilot · 4 beds · Dr. Rahate only · daily review · kill-switch enabled</div>
+          </div>
+          <div class="rollout-step">
+            <div class="rollout-period">Week 5–12</div>
+            <div class="rollout-desc">Full ICU · 12 beds · all 3 shifts · weekly KPI review</div>
+          </div>
+          <div class="rollout-step">
+            <div class="rollout-period">Quarter 2</div>
+            <div class="rollout-desc">Seven Star hospital-wide · multi-physician · monthly review</div>
+          </div>
+          <div class="rollout-step">
+            <div class="rollout-period">Quarter 4</div>
+            <div class="rollout-desc">Multi-hospital pattern · Nagpur cluster · portable playbook</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-gap">
+      <h3 class="sec-title">Developer handoff — the design specification</h3>
+      <p class="sec-sub">A design that cannot be built without re-interpretation is not finished. The bar: a developer joining in week 2 can ship a screen without speaking to a designer. If a question arises, the answer goes into the spec — not a Slack thread.</p>
+      <div class="deliver-grid">
+        <div class="deliver-card">
+          <h4>What the handoff includes</h4>
+          <ul class="handoff-list">
+            <li class="handoff-item">Design tokens — JSON: colour, type, spacing, motion, haptic</li>
+            <li class="handoff-item">Component spec sheet — props, states, variants, slots, defaults</li>
+            <li class="handoff-item">HL7 FHIR ingestion contract — observation profile, polling, error handling</li>
+            <li class="handoff-item">NEWS2 engine spec — input schema, scoring rules, latency target, output</li>
+            <li class="handoff-item">Alert dispatch API — payload, channels, retry, escalation policy</li>
+            <li class="handoff-item">State machine — pending → fired → acked → escalated → closed</li>
+          </ul>
+        </div>
+        <div class="deliver-card">
+          <h4>Edge cases &amp; acceptance criteria</h4>
+          <ul class="handoff-list">
+            <li class="handoff-item">Wi-Fi loss → auto-fallback to SMS within 10 seconds</li>
+            <li class="handoff-item">Monitor dropout → nurse manual entry UI surfaces automatically</li>
+            <li class="handoff-item">Low battery (watch &lt;10%) → phone takes over as primary channel</li>
+            <li class="handoff-item">DPDP Act 2023 (India) data residency compliance baked in</li>
+            <li class="handoff-item">Per-screen acceptance criteria — testable, traceable to MoSCoW Must</li>
+            <li class="handoff-item">Model retraining policy — 90-day cadence, drift detection, approval gate</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REFLECTION -->
+  <section class="phase-section" id="reflection">
+    <header class="phase-header">
+      <div class="phase-eyebrow">Reflection</div>
+      <h2>What the Double Diamond produced.</h2>
+      <p>A portfolio piece is not just the artefact — it is the argument about how the artefact came to exist.</p>
+    </header>
+
+    <div class="thesis-block">
+      <div class="thesis-label">The one-line thesis this case study defends</div>
+      <div class="thesis-text">
+        "The critical failure in ICU care is not the absence of data —<br>
+        it is the absence of <strong>interpreted, prioritised, surgeon-ready information</strong><br>delivered at the moment when action is still possible."
+      </div>
+    </div>
+
+    <div class="reflection-grid">
+      <div class="reflection-card">
+        <h4>What the process produced</h4>
+        <ul>
+          <li>28 documented sections across 4 phases.</li>
+          <li>A system whose every component traces back to a real observation — not an assumption.</li>
+          <li>The most important output was not a prototype, but a set of verified constraints that prevented wrong solutions from shipping.</li>
+        </ul>
+      </div>
+      <div class="reflection-card">
+        <h4>What AI-augmented research changed</h4>
+        <ul>
+          <li>Research speed, breadth, and traceability improved significantly.</li>
+          <li>The risk: AI-generated material can appear more authoritative than it is.</li>
+          <li>Every insight was verified against primary sources — Dr. Rahate's interview, the hospital's own profile, and observable clinical context.</li>
+        </ul>
+      </div>
+      <div class="reflection-card">
+        <h4>What I would do differently</h4>
+        <ul>
+          <li>Validate the "trust ramp" design pattern with a second clinician earlier in Define — not Deliver.</li>
+          <li>Watch-as-primary-channel (assumption A-01) remains the highest-risk unvalidated constraint in the MVP.</li>
+          <li>Run a dedicated usability session for that one assumption before pilot launch.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="reflection-tags">
+      <span class="tag ember">28 sections documented</span>
+      <span class="tag ember">4 phases · full Double Diamond</span>
+      <span class="tag">AI-augmented research</span>
+      <span class="tag">NABH + DPDP Act compliance</span>
+      <span class="tag">HL7 FHIR integration</span>
+      <span class="tag">NEWS2 clinical protocol</span>
+    </div>
+  </section>
+
+  <!-- Prev / Next -->
+  <nav class="case-nav" aria-label="Case study navigation">
+    <div class="case-nav-item is-disabled">
+      <div class="case-nav-item-inner">
+        <div class="case-nav-label">← Previous</div>
+        <div class="case-nav-title" style="color:var(--ink-mute)">This is the first case study</div>
+      </div>
+    </div>
+    <a class="case-nav-item next is-disabled" href="#" aria-disabled="true">
+      <div class="case-nav-item-inner">
+        <div class="case-nav-label">Next <span class="case-nav-arrow">→</span></div>
+        <div class="case-nav-title" style="color:var(--ink-mute)">In the making</div>
+      </div>
+    </a>
+  </nav>
+
+</main>
+
+<footer class="site-foot">
+  <div class="t-wrap">
+    <a href="mailto:nitin.dekate2909@gmail.com">nitin.dekate2909@gmail.com</a>
+    <span>© 2026 Nitin Dekate · Pune, India</span>
+  </div>
+</footer>
+
+<script>
+  // Theme toggle (shared persistence)
+  const root = document.documentElement;
+  const stored = localStorage.getItem('theme');
+  if (stored) root.setAttribute('data-theme', stored);
+  function syncToggle() {
+    const cur = root.getAttribute('data-theme') || 'light';
+    document.querySelectorAll('[data-theme-set]').forEach(b => {
+      b.classList.toggle('on', b.getAttribute('data-theme-set') === cur);
+    });
+  }
+  document.querySelectorAll('[data-theme-set]').forEach(b => {
+    b.addEventListener('click', () => {
+      const t = b.getAttribute('data-theme-set');
+      root.setAttribute('data-theme', t);
+      localStorage.setItem('theme', t);
+      syncToggle();
+    });
+  });
+  syncToggle();
+
+  // Scroll progress
+  const scrollBar = document.getElementById('scrollBar');
+  function updateScroll() {
+    const total = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = total > 0 ? (window.scrollY / total) * 100 : 0;
+    scrollBar.style.width = pct + '%';
+  }
+  window.addEventListener('scroll', updateScroll, { passive: true });
+  updateScroll();
+</script>
+
+</body>
+</html>

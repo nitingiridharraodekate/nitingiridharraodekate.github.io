@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Me — Nitin Dekate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,500;0,600;0,700;0,800;1,700&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root, [data-theme="light"] {
+    --paper: #f4f1ea; --paper-raised: #ebe7dd; --paper-sunken: #e2dccf;
+    --paper-inverse: #100f0c;
+    --ink: #100f0c; --ink-soft: #2a2823; --ink-mute: #6b6759; --ink-faint: #a39d8c;
+    --ink-inverse: #f4f1ea;
+    --line: rgba(16,15,12,0.10); --line-soft: rgba(16,15,12,0.08); --line-strong: rgba(16,15,12,0.22);
+    --ember: #e0542c; --positive: #4b7a3a;
+  }
+  [data-theme="dark"] {
+    --paper: #100f0c; --paper-raised: #1a1814; --paper-sunken: #0a0908;
+    --paper-inverse: #f4f1ea;
+    --ink: #f4f1ea; --ink-soft: #d6d1c4; --ink-mute: #8c8676; --ink-faint: #5a554a;
+    --ink-inverse: #100f0c;
+    --line: rgba(244,241,234,0.10); --line-soft: rgba(244,241,234,0.08); --line-strong: rgba(244,241,234,0.22);
+    --ember: #ff6a43; --positive: #6fae57;
+  }
+  :root {
+    --font-display: 'Archivo', system-ui, sans-serif;
+    --font-sans: 'Hanken Grotesk', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --radius-md: 10px;
+    --dur-fast: 160ms; --dur-base: 260ms;
+    --ease-out: cubic-bezier(.22,1,.36,1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--paper); color: var(--ink);
+    line-height: 1.55; font-size: 17px;
+    -webkit-font-smoothing: antialiased;
+    transition: background var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out);
+  }
+
+  #beams-canvas {
+    position: fixed; inset: 0;
+    width: 100vw; height: 100vh;
+    z-index: 0; pointer-events: none;
+    filter: blur(12px); opacity: 0.55;
+  }
+  [data-theme="dark"] #beams-canvas { display: none; }
+  .beams-veil {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(to bottom,
+      color-mix(in srgb, var(--paper) 70%, transparent),
+      color-mix(in srgb, var(--paper) 40%, transparent) 40%,
+      color-mix(in srgb, var(--paper) 70%, transparent));
+    backdrop-filter: blur(30px);
+    -webkit-backdrop-filter: blur(30px);
+  }
+  [data-theme="dark"] .beams-veil { display: none; }
+
+  #stars-wrap {
+    display: none;
+    position: fixed; inset: 0;
+    width: 100vw; height: 100vh;
+    z-index: 0; pointer-events: none; overflow: hidden;
+    background: radial-gradient(ellipse at bottom, #1a1814 0%, #06050400 70%);
+  }
+  [data-theme="dark"] #stars-wrap { display: block; }
+  .star-layer {
+    position: absolute; top: 0; left: 0;
+    width: 100%; height: 2000px;
+    animation: starsScroll linear infinite;
+  }
+  .star-layer .star, .star-layer .star-clone {
+    position: absolute; background: transparent; border-radius: 50%;
+  }
+  .star-layer .star-clone { top: 2000px; }
+  @keyframes starsScroll {
+    from { transform: translateY(0); }
+    to { transform: translateY(-2000px); }
+  }
+  body > header, body > section, body > div.resume, body > footer { position: relative; z-index: 2; }
+  a { color: inherit; text-decoration: none; }
+  ::selection { background: var(--ember); color: var(--paper); }
+
+  .t-wrap { max-width: 1180px; margin: 0 auto; padding: 0 32px; }
+
+  /* Nav */
+  .t-nav {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; height: 66px;
+    border-bottom: 1px solid var(--line-soft);
+    background: color-mix(in srgb, var(--paper) 82%, transparent);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  }
+  .t-nav .t-wrap { display: flex; align-items: center; gap: 16px; width: 100%; }
+  .t-logo { display: flex; align-items: center; gap: 9px; color: var(--ink); }
+  .t-logo svg { width: 20px; height: 20px; }
+  .t-logo svg line { stroke: var(--ember); stroke-width: 2.4; stroke-linecap: round; }
+  .t-logo b { font-family: var(--font-display); font-weight: 700; font-size: 23px; letter-spacing: -.02em; }
+  .t-grow { flex: 1; }
+  .t-navlink {
+    font-family: var(--font-mono); font-size: 12px; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--ink-mute);
+    padding: 8px 14px; border-radius: 999px;
+    transition: color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+  }
+  .t-navlink:hover { color: var(--ink); }
+  .t-navlink.active { color: var(--ink); background: var(--paper-raised); }
+
+  .btn {
+    font-family: var(--font-sans); font-weight: 600; font-size: 14px;
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 18px; border-radius: var(--radius-md); cursor: pointer;
+    border: 1px solid var(--ink); background: var(--ink); color: var(--paper);
+    transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn.secondary { background: transparent; color: var(--ink); }
+  .btn.secondary:hover { background: var(--ink); color: var(--paper); }
+  .btn.lg { padding: 14px 22px; font-size: 15px; }
+
+  .theme-toggle {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px; border: 1px solid var(--line-strong); border-radius: 999px;
+  }
+  .theme-toggle button {
+    width: 28px; height: 28px; border-radius: 999px;
+    border: none; background: transparent; color: var(--ink-mute);
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  }
+  .theme-toggle button.on { background: var(--ink); color: var(--paper); }
+  .theme-toggle svg { width: 14px; height: 14px; }
+
+  /* Hero */
+  .t-hero { padding: clamp(48px,8vw,104px) 0 64px; }
+  .t-eyebrow {
+    font-family: var(--font-mono); font-size: 12px; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--ink-mute);
+    margin-bottom: 22px; display: flex; align-items: center; gap: 12px;
+  }
+  .t-eyebrow::before { content: ""; width: 44px; height: 1px; background: var(--ink-faint); }
+  .t-hero h1 {
+    font-family: var(--font-display); font-weight: 700;
+    font-size: clamp(44px, 7vw, 80px);
+    line-height: .98; letter-spacing: -.022em; max-width: 16ch;
+  }
+  .t-hero h1 em { font-style: normal; color: var(--ember); }
+  .t-hero p {
+    margin: 28px 0 0; font-size: 19px; line-height: 1.55;
+    color: var(--ink-soft); max-width: 52ch;
+  }
+  .t-meta {
+    margin-top: 32px; display: flex; flex-wrap: wrap; gap: 24px;
+    font-family: var(--font-mono); font-size: 12px; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--ink-mute);
+  }
+  .t-meta b { color: var(--ink); font-weight: 600; }
+
+  /* Resume rows */
+  .t-sec { padding: 64px 0; }
+  .t-row {
+    display: grid; grid-template-columns: 220px 1fr; gap: 56px;
+    padding: 48px 0; border-top: 1px solid var(--line);
+  }
+  .t-row:last-child { border-bottom: 1px solid var(--line); }
+  @media (max-width: 760px) {
+    .t-row { grid-template-columns: 1fr; gap: 16px; }
+  }
+  .t-rowlabel {
+    font-family: var(--font-mono); font-size: 12px; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--ink-mute);
+    display: flex; align-items: baseline; gap: 10px;
+  }
+  .t-rowlabel .idx { color: var(--ember); }
+  .t-rowbody h3 {
+    font-family: var(--font-display); font-weight: 600;
+    font-size: 28px; line-height: 1.15; letter-spacing: -.018em; margin-bottom: 8px;
+  }
+  .t-rowbody p { font-size: 17px; color: var(--ink-soft); margin-bottom: 14px; max-width: 62ch; }
+  .t-rowbody p:last-child { margin-bottom: 0; }
+
+  /* Tags */
+  .tag-group { margin-bottom: 24px; }
+  .tag-group:last-child { margin-bottom: 0; }
+  .tag-group-label {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--ink-mute); margin-bottom: 12px;
+  }
+  .tag-set { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag {
+    font-size: 14px; font-weight: 500;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--line-strong); background: transparent; color: var(--ink-soft);
+    transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out),
+                border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+    opacity: 0; transform: translateY(6px); animation: tagIn .5s var(--ease-out) forwards;
+  }
+  @keyframes tagIn { to { opacity: 1; transform: none; } }
+  .tag:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); transform: translateY(-1px); }
+
+  /* Experience */
+  .exp-item {
+    display: grid; grid-template-columns: 1fr auto; align-items: baseline;
+    gap: 24px; padding: 18px 0; border-top: 1px solid var(--line);
+  }
+  .exp-item:first-child { border-top: 1px solid var(--ink); }
+  @media (max-width: 600px) {
+    .exp-item { grid-template-columns: 1fr; gap: 4px; }
+  }
+  .exp-role {
+    font-family: var(--font-display); font-weight: 600;
+    font-size: 20px; letter-spacing: -.012em;
+  }
+  .exp-company { color: var(--ink-mute); font-size: 15px; margin-top: 2px; }
+  .exp-when {
+    font-family: var(--font-mono); font-size: 12px; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--ink-mute); white-space: nowrap;
+  }
+
+  /* Recognition */
+  .reco-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 700px) { .reco-grid { grid-template-columns: 1fr; } }
+  .reco {
+    padding: 28px; border: 1px solid var(--line); border-radius: 16px;
+    background: var(--paper-raised);
+  }
+  .reco .eb {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--ember); margin-bottom: 10px;
+  }
+  .reco h4 {
+    font-family: var(--font-display); font-weight: 600;
+    font-size: 19px; line-height: 1.25; letter-spacing: -.012em; margin-bottom: 8px;
+  }
+  .reco p { font-size: 15px; color: var(--ink-mute); }
+
+  /* Dark footer */
+  .t-foot {
+    background: var(--paper-inverse); color: var(--ink-inverse);
+    padding: 80px 0 32px; margin-top: 16px;
+  }
+  .t-foot h2 {
+    font-family: var(--font-display); font-weight: 700;
+    font-size: clamp(44px, 8vw, 104px);
+    line-height: .92; letter-spacing: -.025em;
+  }
+  .t-foot h2 em { font-style: italic; color: var(--ember); }
+  .t-foot .ctas { margin-top: 32px; display: flex; gap: 12px; flex-wrap: wrap; }
+  .t-foot .btn { background: var(--ink-inverse); color: var(--paper-inverse); border-color: var(--ink-inverse); }
+  .t-foot .btn:hover { background: var(--ember); color: var(--paper-inverse); border-color: var(--ember); }
+  .t-foot .btn.secondary { background: transparent; color: var(--ink-inverse); border-color: color-mix(in srgb, var(--ink-inverse) 30%, transparent); }
+  .t-foot .btn.secondary:hover { background: var(--ink-inverse); color: var(--paper-inverse); }
+  .t-foot .row {
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+    margin-top: 56px; padding-top: 22px;
+    border-top: 1px solid color-mix(in srgb, var(--ink-inverse) 16%, transparent);
+    font-family: var(--font-mono); font-size: 12px;
+    color: color-mix(in srgb, var(--ink-inverse) 56%, transparent);
+    letter-spacing: .12em; text-transform: uppercase;
+  }
+
+  /* Reveal */
+  .reveal { opacity: 0; transform: translateY(16px); transition: opacity .7s var(--ease-out), transform .7s var(--ease-out); }
+  .reveal.in { opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+
+<canvas id="beams-canvas"></canvas>
+<div id="stars-wrap">
+  <div class="star-layer" data-layer="1"></div>
+  <div class="star-layer" data-layer="2"></div>
+  <div class="star-layer" data-layer="3"></div>
+</div>
+<div class="beams-veil"></div>
+
+<header class="t-nav">
+  <div class="t-wrap">
+    <a class="t-logo" href="index.html" aria-label="Nitin Dekate — home">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <line x1="12" y1="2.5" x2="12" y2="21.5"/>
+        <line x1="2.5" y1="12" x2="21.5" y2="12"/>
+        <line x1="5.4" y1="5.4" x2="18.6" y2="18.6"/>
+        <line x1="18.6" y1="5.4" x2="5.4" y2="18.6"/>
+      </svg>
+      <b>MyWork</b>
+    </a>
+    <span class="t-grow"></span>
+    <a href="index.html" class="t-navlink">Home</a>
+    <a href="me.html" class="t-navlink active">Me</a>
+    <div class="theme-toggle" role="group" aria-label="Theme">
+      <button data-theme-set="light" class="on" aria-label="Light theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+      <button data-theme-set="dark" aria-label="Dark theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<section class="t-hero">
+  <div class="t-wrap">
+    <div class="t-eyebrow">02 — About me</div>
+    <h1>A designer who codes, and a builder who <em>designs</em>.</h1>
+    <p>Senior UX/UI Designer with 10+ years delivering enterprise SaaS applications, data-driven dashboards, and AI-powered digital products. I operate at the intersection of design and front-end engineering — using Cursor IDE and Claude AI to ship faster, without compromising on craft.</p>
+    <div class="t-meta">
+      <span>Based in <b>Pune, India</b></span>
+      <span>Currently at <b>Amdocs</b></span>
+      <span><b>nitin.dekate2909@gmail.com</b></span>
+    </div>
+  </div>
+</section>
+
+<section class="t-sec">
+  <div class="t-wrap">
+
+    <div class="t-row reveal">
+      <div class="t-rowlabel"><span class="idx">A</span> Profile</div>
+      <div class="t-rowbody">
+        <p>I help product teams turn ambiguity into focused, confident decisions — through user research, careful information architecture, and design systems that scale.</p>
+        <p>Recently I've been working closely with engineering, prototyping production-quality interfaces with Cursor and Claude, and shaping AI-first patterns that feel calm and trustworthy.</p>
+        <p>I care most about accessibility, clarity, and the small details that make complex software feel obvious.</p>
+      </div>
+    </div>
+
+    <div class="t-row reveal">
+      <div class="t-rowlabel"><span class="idx">B</span> Skills</div>
+      <div class="t-rowbody">
+        <div class="tag-group">
+          <div class="tag-group-label">Core skills</div>
+          <div class="tag-set" id="core-tags"></div>
+        </div>
+        <div class="tag-group">
+          <div class="tag-group-label">Tools</div>
+          <div class="tag-set" id="tool-tags"></div>
+        </div>
+        <div class="tag-group">
+          <div class="tag-group-label">AI &amp; IDE</div>
+          <div class="tag-set" id="ai-tags"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="t-row reveal">
+      <div class="t-rowlabel"><span class="idx">C</span> Experience</div>
+      <div class="t-rowbody">
+        <div class="exp-item">
+          <div>
+            <div class="exp-role">Interaction / UX Designer</div>
+            <div class="exp-company">Amdocs · Pune</div>
+          </div>
+          <div class="exp-when">Dec 2021 — Present</div>
+        </div>
+        <div class="exp-item">
+          <div>
+            <div class="exp-role">Lead Experience Designer</div>
+            <div class="exp-company">Infosys (Wongdoody) · Pune</div>
+          </div>
+          <div class="exp-when">Jun 2018 — Oct 2021</div>
+        </div>
+        <div class="exp-item">
+          <div>
+            <div class="exp-role">Interaction Designer</div>
+            <div class="exp-company">Fulcrum Worldwide · Pune</div>
+          </div>
+          <div class="exp-when">Jan 2017 — Jun 2018</div>
+        </div>
+        <div class="exp-item">
+          <div>
+            <div class="exp-role">Lead Graphics Designer</div>
+            <div class="exp-company">Flying Penguins · Nagpur</div>
+          </div>
+          <div class="exp-when">Aug 2015 — Jan 2017</div>
+        </div>
+        <div class="exp-item">
+          <div>
+            <div class="exp-role">Graphics Designer</div>
+            <div class="exp-company">Viragh Microsystems · Nagpur</div>
+          </div>
+          <div class="exp-when">Aug 2014 — Jun 2015</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="t-row reveal">
+      <div class="t-rowlabel"><span class="idx">D</span> Recognition</div>
+      <div class="t-rowbody">
+        <div class="reco-grid">
+          <div class="reco">
+            <div class="eb">Award</div>
+            <h4>Insta Award — Infosys (Wongdoody)</h4>
+            <p>Recognised for remarkable experience design contributions to client product engagements.</p>
+          </div>
+          <div class="reco">
+            <div class="eb">Recognition</div>
+            <h4>Consistent appreciation at Amdocs</h4>
+            <p>Regularly recognised for impactful product design outcomes across enterprise platform initiatives.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="t-row reveal">
+      <div class="t-rowlabel"><span class="idx">E</span> Education</div>
+      <div class="t-rowbody">
+        <h3>B.E. Electronics &amp; Telecommunication</h3>
+        <p>Sant Gadge Baba Amravati University</p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+
+<footer class="site-foot">
+  <div class="t-wrap">
+    <a href="mailto:nitin.dekate2909@gmail.com">nitin.dekate2909@gmail.com</a>
+    <span>© 2026 Nitin Dekate · Pune, India</span>
+  </div>
+</footer>
+
+<style>
+  .site-foot {
+    border-top: 1px solid var(--line);
+    padding: 28px 0;
+    margin-top: 64px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+  }
+  .site-foot .t-wrap {
+    max-width: 1180px; margin: 0 auto; padding: 0 32px;
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  }
+  .site-foot a:hover { color: var(--ember); }
+</style>
+
+<script>
+  // ===== Beams background (vanilla, warm theme-tinted) =====
+  (function(){
+    const canvas = document.getElementById('beams-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const MINIMUM_BEAMS = 14;
+    let beams = [], raf;
+    const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+    const themeHue = () => isDark() ? (10 + Math.random()*30) : (25 + Math.random()*25);
+    const themeSat = () => isDark() ? 70 : 55;
+    const themeLight = () => isDark() ? 55 : 70;
+
+    function createBeam(w, h){
+      return {
+        x: Math.random()*w*1.5 - w*0.25,
+        y: Math.random()*h*1.5 - h*0.25,
+        width: 60 + Math.random()*120,
+        length: h*2.5,
+        angle: -35 + Math.random()*10,
+        speed: 0.3 + Math.random()*0.6,
+        opacity: 0.08 + Math.random()*0.10,
+        hue: themeHue(), sat: themeSat(), light: themeLight(),
+        pulse: Math.random()*Math.PI*2,
+        pulseSpeed: 0.012 + Math.random()*0.02
+      };
+    }
+    function resize(){
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      canvas.style.width = window.innerWidth + 'px';
+      canvas.style.height = window.innerHeight + 'px';
+      ctx.setTransform(1,0,0,1,0,0); ctx.scale(dpr, dpr);
+      const total = Math.floor(MINIMUM_BEAMS * 1.5);
+      beams = Array.from({length: total}, () => createBeam(canvas.width, canvas.height));
+    }
+    function resetBeam(b, i){
+      const col = i % 3, spacing = canvas.width / 3;
+      b.y = canvas.height + 100;
+      b.x = col*spacing + spacing/2 + (Math.random()-0.5)*spacing*0.5;
+      b.width = 120 + Math.random()*140;
+      b.speed = 0.3 + Math.random()*0.4;
+      b.hue = themeHue(); b.sat = themeSat(); b.light = themeLight();
+      b.opacity = 0.10 + Math.random()*0.08;
+      return b;
+    }
+    function drawBeam(b){
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(b.angle * Math.PI / 180);
+      const p = b.opacity * (0.8 + Math.sin(b.pulse)*0.2);
+      const g = ctx.createLinearGradient(0,0,0,b.length);
+      const c = a => `hsla(${b.hue}, ${b.sat}%, ${b.light}%, ${a})`;
+      g.addColorStop(0, c(0));
+      g.addColorStop(0.1, c(p*0.5));
+      g.addColorStop(0.4, c(p));
+      g.addColorStop(0.6, c(p));
+      g.addColorStop(0.9, c(p*0.5));
+      g.addColorStop(1, c(0));
+      ctx.fillStyle = g;
+      ctx.fillRect(-b.width/2, 0, b.width, b.length);
+      ctx.restore();
+    }
+    function animate(){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.filter = 'blur(40px)';
+      beams.forEach((b,i) => {
+        b.y -= b.speed;
+        b.pulse += b.pulseSpeed;
+        if (b.y + b.length < -100) resetBeam(b, i);
+        drawBeam(b);
+      });
+      raf = requestAnimationFrame(animate);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+    new MutationObserver(() => beams.forEach((b,i) => resetBeam(b, i)))
+      .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    animate();
+  })();
+
+  // ===== Stars background (dark theme only) =====
+  (function(){
+    function gen(count, color) {
+      const s = [];
+      for (let i = 0; i < count; i++) {
+        const x = Math.floor(Math.random()*4000) - 2000;
+        const y = Math.floor(Math.random()*4000) - 2000;
+        s.push(`${x}px ${y}px ${color}`);
+      }
+      return s.join(', ');
+    }
+    const layers = [
+      { sel: '[data-layer="1"]', count: 700, size: 1, speed: 70,  color: 'rgba(255,255,255,0.85)' },
+      { sel: '[data-layer="2"]', count: 280, size: 2, speed: 140, color: 'rgba(255,220,180,0.75)' },
+      { sel: '[data-layer="3"]', count: 120, size: 3, speed: 210, color: 'rgba(255,180,140,0.65)' }
+    ];
+    layers.forEach(l => {
+      const layer = document.querySelector('#stars-wrap ' + l.sel);
+      if (!layer) return;
+      const shadow = gen(l.count, l.color);
+      const a = document.createElement('div');
+      const b = document.createElement('div');
+      a.className = 'star'; b.className = 'star-clone';
+      [a,b].forEach(el => {
+        el.style.width = l.size + 'px';
+        el.style.height = l.size + 'px';
+        el.style.boxShadow = shadow;
+      });
+      layer.appendChild(a); layer.appendChild(b);
+      layer.style.animationDuration = l.speed + 's';
+    });
+  })();
+
+  // Theme toggle (persisted)
+  const root = document.documentElement;
+  const stored = localStorage.getItem('theme');
+  if (stored) root.setAttribute('data-theme', stored);
+  function syncToggle() {
+    const cur = root.getAttribute('data-theme') || 'light';
+    document.querySelectorAll('[data-theme-set]').forEach(b => {
+      b.classList.toggle('on', b.getAttribute('data-theme-set') === cur);
+    });
+  }
+  document.querySelectorAll('[data-theme-set]').forEach(b => {
+    b.addEventListener('click', () => {
+      const t = b.getAttribute('data-theme-set');
+      root.setAttribute('data-theme', t);
+      localStorage.setItem('theme', t);
+      syncToggle();
+    });
+  });
+  syncToggle();
+
+  // Skill tags
+  const core = ["User Research & Data Analysis","Information Architecture","Interaction Design","Design Systems & Tokens","Rapid Prototyping","Usability Testing & Heuristics","Accessibility (WCAG 2.1 AA)","Visual Design & Branding","User Journey Mapping","Agile / Scrum Delivery","Design-to-Developer Handoff","AI / Agentic UX Patterns"];
+  const tools = ["Figma","Sketch","Axure 9","Balsamiq","Adobe Illustrator","Photoshop","Power BI"];
+  const aiTools = ["Cursor IDE","Claude AI"];
+  function renderTags(id, list) {
+    const el = document.getElementById(id);
+    list.forEach((t, i) => {
+      const s = document.createElement('span');
+      s.className = 'tag'; s.textContent = t;
+      s.style.animationDelay = (i*50) + 'ms';
+      el.appendChild(s);
+    });
+  }
+  renderTags('core-tags', core);
+  renderTags('tool-tags', tools);
+  renderTags('ai-tags', aiTools);
+
+  // Reveal
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+</script>
+
+</body>
+</html>

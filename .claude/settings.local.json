@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:api.anthropic.com)",
+      "Bash(cp \"C:\\\\Users\\\\DELL\\\\.claude\\\\projects\\\\C--Users-DELL-AI-projects-portfolio\\\\1d2de1ea-d444-4060-971d-afcdca53754a\\\\tool-results\\\\webfetch-1781422453689-88rwe7.bin\" /tmp/design.tar.gz)",
+      "Bash(mkdir -p /tmp/design)",
+      "Bash(tar -xzf /tmp/design.tar.gz -C /tmp/design)",
+      "Read(//tmp/**)",
+      "Bash(cp \"C:\\\\Users\\\\DELL\\\\.claude\\\\projects\\\\C--Users-DELL-AI-projects-portfolio\\\\1d2de1ea-d444-4060-971d-afcdca53754a\\\\tool-results\\\\webfetch-1781422763424-b38wtl.bin\" /tmp/d2.tar.gz)",
+      "Bash(mkdir -p /tmp/d2)",
+      "Bash(tar -xzf /tmp/d2.tar.gz -C /tmp/d2)",
+      "Bash(ls /c/Users/DELL/.claude/projects/C--Users-DELL-AI-projects-portfolio/memory/ 2>/dev/null; echo done)",
+      "Read(//c/Users/DELL/Downloads/**)",
+      "Bash(cp \"/c/Users/DELL/.claude/projects/C--Users-DELL-AI-projects-portfolio/8bf800ec-c87e-43b5-855c-9dd0b68fd15f/tool-results/webfetch-1781462287203-36uqba.bin\" /tmp/uf.tar.gz)",
+      "Bash(mkdir -p /tmp/uf)",
+      "Bash(tar -xzf /tmp/uf.tar.gz -C /tmp/uf)",
+      "WebFetch(domain:sevenstarhospitals.com)",
+      "Bash(curl -sI \"https://sevenstarhospitals.com/frontend/images/doctora/drprashant-rahate-1.jpg\")",
+      "Bash(ls -lt \"/c/Users/DELL/OneDrive/Desktop/\" 2>/dev/null | head -20)",
+      "Bash(cp \"/c/Users/DELL/OneDrive/Desktop/Cover 1.jpg\" \"/c/Users/DELL/AI_projects/portfolio/assets/iewns-cover.jpg\" && ls -l \"/c/Users/DELL/AI_projects/portfolio/assets/\")"
+    ]
+  }
+}
